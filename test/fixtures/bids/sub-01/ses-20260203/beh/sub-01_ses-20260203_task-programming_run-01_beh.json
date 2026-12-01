@@ -19,7 +19,7 @@
   },
   "is_starred": {
     "LongName": "Is starred",
-    "Description": "1 on a configuration the clinician starred during the visit as a particularly good one; 0 elsewhere. Any number of rows may be starred. A star records a clinical impression, not a ranking."
+    "Description": "1 on a configuration the clinician starred during the visit; 0 elsewhere. Any number of rows may be starred. A star records a clinical impression, not a ranking."
   },
   "program_id": {
     "LongName": "Program id",

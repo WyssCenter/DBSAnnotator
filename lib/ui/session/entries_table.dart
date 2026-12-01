@@ -180,22 +180,24 @@ class SessionEntriesTable extends StatelessWidget {
       );
     }
 
-    // One style for the whole table, so the cells follow the A+/A- setting and
-    // the body text size rather than a literal of their own.
-    return DefaultTextStyle.merge(
+    final scaler = MediaQuery.textScalerOf(context);
+    final table = DefaultTextStyle.merge(
       style: theme.textTheme.bodyMedium,
       child: Table(
         columnWidths: {
-          0: FixedColumnWidth(MediaQuery.textScalerOf(context).scale(88)),
+          0: FixedColumnWidth(scaler.scale(88)),
           for (var i = 0; i < _flex.length; i++)
             i + 1: FlexColumnWidth(_flex[i]),
-          _flex.length + 1: FixedColumnWidth(
-            MediaQuery.textScalerOf(context).scale(150),
-          ),
+          _flex.length + 1: FixedColumnWidth(scaler.scale(150)),
         },
         defaultVerticalAlignment: TableCellVerticalAlignment.top,
         children: tableRows,
       ),
+    );
+    if (MediaQuery.sizeOf(context).width >= 600) return table;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(width: scaler.scale(900), child: table),
     );
   }
 

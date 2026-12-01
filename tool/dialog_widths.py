@@ -22,7 +22,7 @@ SHOTS = ROOT / "docs" / "_static" / "screenshots"
 WINDOW_PX = 2880
 
 FIGURE = re.compile(
-    r"(\.\. figure:: \.\./_static/screenshots/(dialog_[a-z_]+)\.png\n"
+    r"(\.\. figure:: (?:\.\./)?_static/screenshots/(dialog_[a-z_]+)\.png\n"
     r"(?:   :[a-z]+:.*\n(?:         .*\n)*)*)"
 )
 

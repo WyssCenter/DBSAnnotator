@@ -66,6 +66,26 @@ void main() {
       expect(unmarked.finalConfigTitle, kLastRecordedTitle);
       expect(unmarked.lastConfig['Left'], contains('3 mA'));
     });
+
+    test('an unmarked report claims no testing, and a star no merit', () {
+      expect(kLastRecordedTitle, 'Last setting in the file');
+      final a = _session()..setStarred('1', true);
+      final text = _docx(
+        buildSessionDocx(
+          data: buildSessionReportData(rows: a.rows),
+          subjectId: '01',
+        ),
+      );
+      expect(text, contains('Last setting in the file'));
+      expect(
+        text,
+        contains(
+          '* Starred by the clinician during the visit. A clinical '
+          'impression, not part of the ranking.',
+        ),
+      );
+      expect(text, isNot(contains('particularly good')));
+    });
   });
 
   group('a lead model per side', () {

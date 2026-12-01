@@ -1,30 +1,16 @@
-Annotate programming session
-============================
+The visit, step by step
+=======================
 
-The app opens on this screen. The bar at the bottom of every step says that the app is not a
-medical device and does not carry a CE mark, and every report carries the same notice.
-
-A programming session is annotated in five steps,
+The app opens on **Annotate programming session**, where a visit is recorded in five steps:
 Session, Indication and devices, Initial assessment, Programming and Finish, shown across the top.
 **Back** and **Next** sit in the bar at the bottom of the screen, with the name of the current step
 between them. On the first step, until a session is open, **New session** takes the place of
-**Next**; on Finish, **Close** does. The menu button at the top left opens the
-:ref:`settings menu <settings-menu>`.
+**Next**; on Finish, **Close** does. The bar at the bottom of every step also says that the app is
+not a medical device and does not carry a CE mark, and every report carries the same notice. The
+menu button at the top left opens the :ref:`settings menu <settings-menu>`.
 
-.. raw:: html
-
-   <video controls playsinline preload="metadata" width="100%"
-          poster="../_static/videos/record_block.png">
-     <source src="../_static/videos/record_block.mp4" type="video/mp4">
-     <track kind="captions" src="../_static/videos/record_block.vtt" srclang="en"
-            label="English" default>
-   </video>
-
-A whole visit from start to end: the patient, the indication and devices, and the initial
-assessment; three configurations rated and saved, the stimulation settings folded away after the
-first because the rest are set on the Percept programmer; then Finish, where the export fills in
-what the device delivered, and the session report. Each step, and each dialog it opens, is
-described below with a screenshot.
+A video of a whole visit, from the patient to the report, is in :doc:`../quickstart`. This
+page describes each step with a screenshot.
 
 .. _setup-step:
 
@@ -48,11 +34,11 @@ BIDS folder
 
 Every visit is saved inside a BIDS folder, chosen in the bar across the top of the step. The
 button beside the list adds another folder. You can keep several, for example one per cohort,
-and manage them under **Storage folders (BIDS)** in the settings menu. The folder must be a BIDS
-folder this app or another tool wrote, or an empty folder to start one in (see
-:ref:`what counts as a BIDS folder <bids-folder-requirements>`). The folder can still be changed
-after a session has started; see
-:ref:`changing the patient or the folder <changing-patient-or-folder>`.
+and manage them under :ref:`Storage folders (BIDS) <dialog-bids-folders>` in the settings menu.
+On a computer the folder must be a BIDS folder this app or another tool wrote, or an empty folder
+to start one in (see :ref:`what counts as a BIDS folder <bids-folder-requirements>`); on a tablet
+or phone the app creates it in its own storage. The folder can still be changed after a session
+has started; see :ref:`changing the patient or the folder <changing-patient-or-folder>`.
 
 Patient
 ~~~~~~~
@@ -75,7 +61,7 @@ This session
 ~~~~~~~~~~~~
 
 **Patient ID** is required. Choose the patient from the list above, or type the ID of a new
-patient.
+patient: a study code, not a name or a hospital number.
 
 **Session ID** is the visit date unless you type another label, such as ``preop`` or ``3mo``.
 
@@ -85,18 +71,19 @@ file name they make is shown under the fields, so you can see what will be writt
 anything is. Like every BIDS label, they keep letters and digits only. See
 :doc:`the output format <../output_format>`.
 
-Pressing **New session** with a patient ID entered starts the visit in the chosen folder. When the
-patient already has a run on that day, the visit is saved as the next run (``run-02``,
-``run-03``) and the **Run ID** field changes to match; nothing is overwritten. The initial
-assessment of the new run opens filled in from the earlier run, so you only change what differs,
-such as notes taken after a dose; each run keeps its own. The visit is written into the folder at
-the first save and kept up to date at every save after that: its ``beh/`` file, the run's row in
-the session's ``scans.tsv``, the visit's row in the patient's ``sessions.tsv`` and the patient's
-row in ``participants.tsv`` (see :ref:`where-values-live`). The first save also creates
-``derivatives/sub-<id>/``, the patient's folder for reports; every patient added to a BIDS folder
-from **Reports** gets one too. A line under the buttons says which patient, visit and run the
-session was started for. Once a session is open, **Next** is back in the bar, and a **New session**
-button under the fields starts another session without closing the app.
+Pressing **New session** with a patient ID entered starts the visit in the chosen folder. The app
+numbers runs per patient, session ID, task and acquisition: when the patient already has a run
+with the same ones, the visit is saved as the next run (``run-02``, ``run-03``) and the **Run ID**
+field changes to match; nothing is overwritten. The initial assessment of the new run opens filled
+in from the earlier run, so you only change what differs, such as notes taken after a dose; each
+run keeps its own. The visit is written into the folder at the first save and kept up to date at
+every save after that: its ``beh/`` file, the run's row in the session's ``scans.tsv``, the
+visit's row in the patient's ``sessions.tsv`` and the patient's row in ``participants.tsv`` (see
+:ref:`where-values-live`). The first save also creates ``derivatives/sub-<id>/``, the patient's
+folder for reports; every patient added to a BIDS folder from **Reports and exports** gets one
+too. A line under the buttons says which patient, visit and run the session was started for. Once
+a session is open, **Next** is back in the bar, and a **New session** button under the fields
+starts another session without closing the app.
 
 If a save cannot reach the BIDS folder, for example because a network drive was disconnected, the
 app says so and keeps every configuration in its recovery copy. The visit is only ever written into
@@ -136,10 +123,10 @@ time it started, and how many configurations it holds. A notes file from an earl
 app is listed as a run of its own, with its number of notes.
 
 At the top of the right side, a card sums up the patient's latest visit, for a returning
-patient's next one: its date, the DBS indication, the target, the leads and the IPG, the settings
-the patient was left on, per side, or the last ones tested when none was marked (values read from
-the Percept export are marked), the configurations with the highest scores and the targets they
-were ranked by, and the clinical scales beside those of the visit before. These are the settings
+patient's next one: its date, the DBS indication, the target, the leads and the IPG, the final
+settings per side, or the last ones in the file when none was confirmed (values read from the
+Percept export are marked), the configurations with the highest scores and the targets they were
+ranked by, and the clinical scales beside those of the visit before. These are the settings
 recorded at that visit, not necessarily the ones the patient is on now. **Open last visit** shows
 that run.
 
@@ -203,7 +190,8 @@ Step 2: Indication and devices
 
 The patient's **DBS indication** and **anatomical target**, and the implanted devices. The
 indication chooses the clinical scales, the symptom and side effect ratings and the stimulation
-defaults that the next steps start from. The button beside each list edits the choices it offers.
+defaults the next steps offer. The button beside each list edits the choices it offers;
+see :ref:`dialog-indications` and :ref:`dialog-devices`.
 
 **Leads.** Choose the implanted lead model. The catalogue covers Medtronic, Boston Scientific,
 Abbott, PINS and ALEVA leads, including segmented (directional) models. The diagrams are drawn to
@@ -222,52 +210,6 @@ for the whole visit, and a change made after the first save is written into ever
 the visit, so the file never holds two answers for one visit. Changing the DBS indication of a
 patient whose BIDS folder records another one asks first.
 
-.. _dialog-indications:
-
-DBS indications and anatomical targets
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_indications.png
-   :alt: The DBS indications dialog, one editable row per indication with a remove button, Add
-         below the rows, and Restore defaults, Cancel and Save at the bottom
-   :width: 36%
-   :align: center
-
-Opened by the button beside **DBS indication** or **Anatomical target**, or by **DBS
-indications** or **Anatomical targets** in the settings menu. Both lists use the same dialog.
-
-Each row is one choice offered in the list, as it will be written in the session file:
-indications in full, such as Parkinson's disease, and targets as their usual abbreviation, such
-as STN. Edit a row in place, remove it with the button beside it, or add one with **Add**: an
-indication or target is chosen from this list, so one your centre uses that is not listed is
-added here first.
-
-.. _dialog-devices:
-
-Leads and IPGs
-~~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_devices.png
-   :alt: The Leads and IPGs dialog, manufacturers with their lead and IPG models
-   :width: 60%
-   :align: center
-
-Opened by the button beside **Devices**, or by **Leads and IPGs** in the settings menu.
-
-The lead and IPG models offered in this step, grouped by manufacturer. Add a manufacturer, a lead
-model or an IPG model, or remove one. The list is kept in the app's own preferences.
-
-.. figure:: ../_static/screenshots/dialog_lead_design.png
-   :alt: The lead design panel beside the lead list, drawing the selected Medtronic 3387 lead
-   :width: 60%
-   :align: center
-
-   The lead design of a Medtronic 3387.
-
-The button beside each lead opens its design: the number of levels, which levels are directional
-and split into three contacts, and whether there is a contact at the tip. The drawing beside it is
-the one the contact diagrams will use, so a lead added here can be checked before it is used.
-
 Step 3: Initial assessment
 --------------------------
 
@@ -284,8 +226,9 @@ initial assessment, in its row of the session's ``scans.tsv``, when you press **
    across two segments of level 2 on the left lead.
 
 **Clinical scales.** The baseline assessment: disease-specific scores such as Y-BOCS or MADRS,
-typed once per visit. The indication fills the list; the plus button adds scales from the presets
-and the button beside it edits the presets.
+typed once per visit. The indication fills the list. The plus button adds scales from the
+picklist of any indication, or one empty scale; the button beside it edits the picklist (see
+:ref:`dialog-clinical-scales`).
 
 **Medications** and **Notes.** Free text about the patient's state on arrival. These notes belong
 to the initial assessment. Notes are never shorter than Medications and reach down to the last
@@ -295,18 +238,25 @@ clinical scale beside them; longer notes scroll inside the field.
 contacts sit together under **Stimulation settings**. The arrow beside the title folds them all
 away, for example when they will be filled in afterwards from the Percept export (see
 :doc:`../device_exports`). The app keeps the choice for the next visits, in this step and in
-Programming. Folded away, the settings are still saved as they stand: here whatever the step was
-filled with, such as the indication's stimulation defaults, and in Programming the settings carried
-over from this step. Check them before a report is filed, or fill them from the export.
+Programming. Folded away, the settings are still saved as they stand: here, blank unless you
+entered them, and in Programming the settings carried over from this step. Check them before a
+report is filed, or fill them from the export.
 
 **Active program (group).** The program the settings belong to, such as A, B or C. Manufacturers
-call it the group.
+call it the group. The button beside the list edits the programs offered (see
+:ref:`dialog-programs`).
 
 **Parameters, per side.** Frequency, amplitude and pulse width, each with its unit and with the
 permitted range under the field. The minus and plus buttons beside each field change the value: a
 tap moves it by a fine step, a long press by a coarse one. A value can also be typed; one outside
-the range is flagged at once and cannot be saved. When the indication has stimulation defaults,
-they fill both sides as the step opens.
+the range is flagged at once and cannot be saved.
+
+When the indication has :ref:`stimulation defaults <dialog-parameter-presets>`, each field shows
+its default under it, beside the range, and stays empty. **Use stimulation defaults**, in the
+Parameters row, fills both sides with them; pressing it is what accepts them. On an empty field
+the minus and plus buttons start from the default. A field left empty is saved empty, never as
+the default. When the initial assessment is saved without stimulation settings, **Next** says so:
+enter them, or fill them from the Percept export on Finish.
 
 **Locking a side.** The lock beside **Left** or **Right** keeps that side as it is while you
 program the other. Its parameters, current split and contacts can no longer be changed, and its
@@ -318,78 +268,6 @@ each contact appears under the parameters, with the milliamps each share works o
 the ``E2b`` and ``E2c`` rows in the screenshot above.
 
 **Contacts.** The diagram of each lead, described under :ref:`selecting-contacts`.
-
-Several cards have a button that edits the choices they offer. These are picklists: they apply to
-every future session and live in the app's own preferences, never in a session file, so editing
-one changes nothing already saved. The dialogs below are the ones you meet in this step and the
-next. In every picklist dialog, **Restore defaults** fills the dialog with the list as it comes
-with the app, kept only when you press **Save**, and the question mark beside the title opens
-that list in :doc:`../default_lists`.
-
-.. _dialog-programs:
-
-Programs
-~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_programs.png
-   :alt: The Programs dialog, a simple editable list of program labels
-   :width: 36%
-   :align: center
-
-Opened by the button beside **Active program (group)** in Initial assessment and Programming, or
-by **Programs** in the settings menu.
-
-The program labels offered by the list: ``A``, ``B``, ``C`` and so on, or whatever your centre
-uses.
-
-.. _dialog-parameter-presets:
-
-Stimulation defaults
-~~~~~~~~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_parameter_presets.png
-   :alt: The Stimulation defaults dialog, one row per indication with a frequency, an
-         amplitude and a pulse width
-   :width: 45%
-   :align: center
-
-Opened by the button beside **Parameters**, or by **Stimulation defaults** in the settings menu.
-
-One row per DBS indication, with the frequency, amplitude and pulse width filled in on both sides
-when the initial assessment starts. Leave a row blank to start with empty fields. These are a
-starting point, not limits: each field accepts any value within the permitted range for that
-parameter. A value that is not a number, or that falls outside the permitted range, is refused,
-with the permitted range shown under the field, rather than being silently dropped.
-
-.. _dialog-clinical-scales:
-
-Clinical scales settings
-~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_clinical_scales.png
-   :alt: The Clinical scales dialog: the DBS indication chosen at the top, then one line per
-         scale with its minimum and maximum
-   :width: 50%
-   :align: center
-
-Opened by the button on the **Clinical scales** card, or by **Clinical scales** in the settings
-menu.
-
-Edits the clinical scales offered per DBS indication. The **DBS indication** list at the top
-chooses which indication's scales are shown, starting on the indication of the session; **Add
-indication** adds scales for an indication that has none yet, and the delete button beside the
-list removes an indication's scales, after asking. Below it, one line per scale gives its name, its
-**Min** and its **Max**, under a header that names the columns. The range is optional and
-is used only to draw the longitudinal report's clinical figure on the scale's own axis; it is
-never printed. The bundled scales come with their published total ranges where a name identifies
-one instrument (Y-BOCS 0 to 40, MADRS 0 to 60, and so on). Names that stand for more than one,
-such as HAM-D, or UPDRS, which can mean the total or the motor part, are left blank for you to
-fill in. For Parkinson's disease the bundled scales are UPDRS and CGI-S.
-
-The dialog reminds you that you can add other scales, and that some, such as the MDS-UPDRS, need
-a licence from their owner. The app bundles no scale known to need a licence, and names its
-Parkinson's ratings plainly (Rigidity R) rather than after a licensed instrument: you are
-responsible for the scales you add and use.
 
 .. _selecting-contacts:
 
@@ -419,17 +297,27 @@ configuration in whatever order suits you rather than having edits rejected midw
    The same cathodes with no anode selected. The change is kept; the message says why it will not
    stimulate.
 
+.. _narrow-screens:
+
 Narrow screens
 ~~~~~~~~~~~~~~
 
-Below about 900 logical pixels (a phone, or a tablet held in portrait) the two columns stack into
-one. Everything is present; there is simply more scrolling.
+Below 900 logical pixels wide, such as a tablet held upright, the steps are listed down the
+screen with the open one under its title, and the two columns of each step stack into one.
+Everything is present; there is more scrolling.
+
+On a phone, below 600 logical pixels, the not-a-medical-device notice takes a line of its own
+under **Back** and **Next**, each rating's name sits above its slider, and the table of
+configurations scrolls sideways. In Programming, the bar above **Back** and **Next** shows **Star
+this configuration** and **Final settings** as two icons, a star and a house, beside the save
+button; a long press on an icon shows its name.
 
 .. figure:: ../_static/screenshots/session_step1_narrow.png
-   :alt: The same step in a single stacked column on a narrow screen
-   :width: 100%
+   :alt: Initial assessment in a single column on a phone
+   :width: 412px
+   :align: center
 
-   Initial assessment in the single-column layout.
+   Initial assessment in the phone layout, 412 logical pixels wide.
 
 Step 4: Programming
 -------------------
@@ -445,9 +333,9 @@ The loop, repeated once per configuration tested.
    One configuration set and rated, ready to save.
 
 The parameters and contacts work as in Initial assessment, and start from the settings entered
-there. When you go back and change the initial assessment or a lead, Programming starts again from
-the new settings; configurations already saved are not touched. Change what the configuration
-tests, then rate the patient.
+there; **Use stimulation defaults** is offered here too. When you go back and change the initial
+assessment or a lead, Programming starts again from the new settings; configurations already
+saved are not touched. Change what the configuration tests, then rate the patient.
 
 Symptom and side effect ratings
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -455,9 +343,10 @@ Symptom and side effect ratings
 Quick ratings taken at every configuration, each on a fixed range, so configurations can be
 compared within the visit. The indication fills the list: for Parkinson's disease, finger tapping,
 rigidity and rest tremor amplitude on each side (R and L), then dyskinesia and paresthesia, each
-rated 0 to 4 in whole points. The plus button adds ratings from the presets, and the button beside
-it edits the presets. Keeping the set the same for the whole session is what makes the ratings
-comparable between configurations.
+rated 0 to 4 in whole points. The plus button adds ratings from the picklist, and the button
+beside it edits the picklist, with each rating's range, steps and target (see
+:ref:`dialog-session-scales`). Keeping the set the same for the whole session is what makes the
+ratings comparable between configurations.
 
 Each rating is a slider. A discrete rating moves in whole points, as the 0 to 4 items do; a
 continuous rating takes any value on the bar. The arrows on either side move the slider one step.
@@ -471,50 +360,18 @@ not saved and does not change the ranking.
 Anything observed at that configuration, a side effect included, goes in **Notes**, which belong to
 the configuration they were typed for. The field reaches down to the last rating beside it.
 
-.. _dialog-session-scales:
-
-Symptom and side effect ratings settings
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_session_scales.png
-   :alt: The Symptom and side effect ratings dialog: the DBS indication chosen at the top, then
-         one line per rating with its minimum, maximum, steps, the target it is better towards
-         and its value
-   :width: 50%
-   :align: center
-
-Opened by the button on **Symptom and side effect ratings**, or from the settings menu.
-
-The same shape as the clinical scales dialog, one line per rating, with more columns:
-
-* **Min** and **Max**, the range of the slider the rating is taken on at every configuration.
-  Min must be below Max.
-* **Steps**: **Whole points**, as for a 0 to 4 item, **Half points**, or **Any value** on the bar.
-* **Better when**, what "better" means for that rating: **Lower**, **Higher**, **Closest to** the
-  **Value** beside it, which must lie within the range, or **Not ranked**.
-
-On a narrow window each rating takes two lines, with its fields labelled. The licence reminder sits
-under the table.
-
-The target is where every session starts: Programming ranks and shades its configurations by it,
-and the Reports screen ranks a report across visits by it, until you change it for that session or
-that report under :ref:`scale-targets`. Saving updates the ratings of the open session, but does
-not bring back a rating removed from it. The targets each rating comes with are in
-:doc:`../default_lists`.
-
 Saving a configuration
 ~~~~~~~~~~~~~~~~~~~~~~
 
 The bar above **Back** and **Next** holds three controls, always in reach while you program.
 
-**Star this configuration** marks the clinician's impression of a configuration worth noting. It
-does not affect the ranking.
+**Star this configuration** marks a configuration the clinician wants to note. It records a
+clinical impression: the report marks the configuration and says so, and the star is not part of
+the ranking. Any number of configurations can be starred.
 
 **Final settings (patient goes home on this)** marks the configuration being saved as the one the
-patient leaves with (``is_final`` in the file). It is confirmed when the session ends: moving on to
-Finish asks which configuration the patient leaves on, defaulting to the one marked, else the last,
-with **Not recorded** as a choice. Reports head a configuration **Left on (marked by the
-clinician)** only when it was confirmed this way, and **Last configuration tested** otherwise.
+patient goes home on (``is_final`` in the file). The answer is confirmed on Finish, under
+:ref:`final-settings`.
 
 **Save configuration** saves it. The notes clear, ready for the next one; the parameters and
 contacts stay, so a single amplitude change is one edit rather than a full re-entry. As soon as
@@ -572,146 +429,86 @@ rating is ranked.
 
 **Scale targets** sets what "better" means per rating for this session (lower, higher, closest to a
 value, or not ranked); each rating starts with the target in its settings. See
-:ref:`scale-targets`.
-
-.. _dialog-scale-targets:
-
-Scale targets
-~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_scale_targets.png
-   :alt: The scale targets dialog, one row per rating with a minimum, maximum and a target
-   :width: 47%
-   :align: center
-
-Opened by **Scale targets** in Programming, from the settings menu, or from the report sections
-dialog.
-
-Says how each rating is scored when ranking the configurations of this session or report. The
-two configurations with the highest scores are shaded, and only configurations rated on every
-ranked rating are ranked. This is a score ranking only: it ignores side effects that were not
-rated, and the notes. **Set all** fills the column in one tap for a set of ratings that all run the
-same way.
-
-One line per rating, under a header, gives its **Min**, **Max** and **Better when**: **Lower**,
-**Higher**, **Closest to** the **Value** beside it, or **Not ranked**. Each starts from the
-target in the symptom and side effect ratings settings; a change here applies to this session or
-report only. **Save** keeps it. See :ref:`scale-targets` for the definition of the aggregate index
-and :ref:`what-the-reports-do-not-say` for its limits.
+:ref:`dialog-scale-targets`.
 
 Step 5: Finish
 --------------
 
 .. figure:: ../_static/screenshots/session_finish.png
    :alt: The Finish step: the session summary, the button that fills the stimulation from the
-         Percept export, the report buttons for the patient record, the BIDS folder for research,
-         and the Close button
+         Percept export, the final settings, the report buttons for the patient record, the BIDS
+         folder for research, and the Close button
    :width: 100%
 
-   Finish after seven configurations, with the final settings shown as their values per side.
+   Finish at the end of a visit.
 
 **Session summary** gives the number of configurations tested, the final settings, and where the
 visit was saved.
 
-**From the device** fills the stimulation of the session from the Medtronic Percept export filed in
-the visit's ``ieeg/`` folder, after a preview of every change; see :doc:`../device_exports`.
+**From the device**: **Fill from Percept export** fills the stimulation of the session from the
+Medtronic Percept export filed in the visit's ``ieeg/`` folder, after a preview of every change.
+It works in the session that is open, on a computer or an iPad, not on Android; see
+:doc:`../device_exports`.
+
+.. _final-settings:
+
+Final settings
+~~~~~~~~~~~~~~
+
+The **Final settings** section shows which settings the patient goes home on, and **Choose**
+answers or changes it. The question, **Which settings does the patient go home on?**, also opens
+on its own before the first report or BIDS zip is exported, and at **Close**, when it has not been
+answered since the saved configurations last changed. After a Percept fill that changes the marked
+configuration or adds configurations, the app asks again before the report, with the mark kept.
+
+Each option shows the settings with their contacts and program, and **Read from the Percept
+export** when the values came from the device. The options are:
+
+* each configuration saved during the visit, including one the Percept fill added, such as the
+  device's last setting;
+* **Same as on arrival**, when the initial assessment has stimulation settings. The initial
+  assessment is kept in the run's row of ``scans.tsv``, which has no final settings column, so
+  this marks the configuration with identical settings if there is one, and otherwise adds a
+  configuration with the arrival settings, marked final and without ratings;
+* **Not recorded**: the report then shows the last setting in the file, and says so.
+
+Nothing is chosen in advance unless a configuration was marked **Final settings** while
+programming, and **Confirm** stays off until you choose: a configuration may have been tried and
+rejected, even when it is the only one. Reports head the chosen settings **Final settings**, and
+otherwise **Last setting in the file**.
+
+.. figure:: ../_static/screenshots/dialog_final_settings.png
+   :alt: The final settings question: each configuration, Same as on arrival, Not recorded
+   :width: 45%
+   :align: center
+
+Exports
+~~~~~~~
 
 **For the patient record** exports the session report as PDF or Word, on the page size chosen
 beside the buttons. **For research** exports the visit as a :ref:`BIDS folder <bids-dataset-export>`
-in a zip file. Choosing a report opens the report sections dialog first; see :doc:`../reports` for
-what each section contains. Exporting a report also asks, optionally, for the names printed under
-**Documented by** and **Rated by**: who annotated the session and who rated the scales. The names
-are printed in the report's attestation section and saved nowhere else; a name left empty leaves the
-line for a signature by hand.
+in a zip file. Choosing a report opens the :ref:`report sections <dialog-report-sections>` dialog
+first; see :doc:`../reports` for what each section contains. Exporting a report also asks,
+optionally, for the names printed under **Documented by** and **Rated by**: who annotated the
+session and who rated the scales. The names are printed in the report's attestation section and
+saved nowhere else; a name left empty leaves the line for a signature by hand.
+
+.. _before-you-export:
+
+.. admonition:: Before you export
+
+   **What the reports rank by.** The session report made here ranks the configurations by the
+   targets of this session: each rating's **Better when** from the
+   :ref:`ratings settings <dialog-session-scales>`, as changed for this session under
+   :ref:`dialog-scale-targets`. The same report made later from **Reports and exports** ranks
+   only when targets are set in its own Scale targets dialog. The report across visits ranks by
+   each rating's **Better when** in the ratings settings, and by lower is better over 0 to 10
+   only for a rating not listed there. Every report prints the targets it ranked by.
+
+   **What writes the final settings.** The **Final settings** toggle while programming, then the
+   :ref:`final-settings` section here, which is asked before the first report and again after a
+   Percept fill. When no settings are marked final, the report shows the last setting in the
+   file.
 
 On Finish, **Close** takes the place of **Next**. It asks the usual question about the recovery
 copy, then closes the app.
-
-.. _dialog-report-sections:
-
-Report sections
-~~~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_report_sections.png
-   :alt: The report sections dialog, a checkbox and one-line description per section
-   :width: 44%
-   :align: center
-
-Appears when you export a report, before the save dialog. Each report kind has its own list, and
-the dialog title says which one you are choosing for:
-
-* **Session report sections**: initial assessment, symptom and side effect ratings figure,
-  session data table, electrode configuration and programming summary.
-* **Longitudinal report sections**: clinical scales by visit, visits table, symptom and side
-  effect ratings by visit and configuration, combined session data table, electrode
-  configuration, programming summary and source files. The session data table, the
-  electrodes and the programming summary start unticked, because they are the sections that
-  add pages; tick them to include them.
-
-Each section has a one-line description of what it adds. **Export** is disabled while nothing is
-checked, because a report of a title page alone is not a document anyone wants. **Scale targets**
-opens the dialog above without losing the selection, since the ranking those targets drive is what
-several of these sections show.
-
-The session report remembers its selection for the next export. The longitudinal report opens with
-its defaults every time, so a section that adds pages, ticked once, is not carried into every later
-report.
-
-.. _settings-menu:
-
-Settings menu
--------------
-
-.. figure:: ../_static/screenshots/session_drawer.png
-   :alt: The settings menu: Storage folders (BIDS), the picklists, scale targets, report
-         sections, dark theme, text size, and help and about
-   :width: 40%
-   :align: center
-
-The menu button at the top left opens the settings that apply to every session:
-
-* **Storage folders (BIDS)**: the BIDS folders offered in Session, each with a name such as the
-  cohort.
-* **Picklists**: the DBS indications and anatomical targets, the leads and IPGs, the stimulation
-  defaults, the programs, the clinical scales, and the symptom and side effect ratings, each
-  opening the dialog described above.
-* **Restore default lists**: after asking, puts every picklist back to the one that comes with the
-  app and removes your own additions. Saved sessions are not changed. A list you have edited stays
-  as you left it when the app is updated, so this is also how to take an updated list. Every list
-  as it comes with the app is in :doc:`../default_lists`.
-* **Scale targets** and **Report sections**.
-* **Dark theme** and **Text size**, kept for the next time the app opens.
-* **Help and about**: the full notice, the version, and links to this documentation and the
-  repository.
-
-.. _dialog-bids-folders:
-
-Storage folders (BIDS)
-~~~~~~~~~~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_bids_folders.png
-   :alt: The storage folders dialog, two named BIDS folders with their locations, the first
-         chosen as the default, each with a button to remove it, and Add folder and Close below
-   :width: 50%
-   :align: center
-
-The BIDS folders offered in the bar at the top of the Session step, each under the name you gave
-it, such as the cohort, with its location below. The chosen one is the folder Session starts on.
-**Add folder** asks for a name and, on a computer, for the folder; on a tablet it is created in
-the app's own storage. The cross beside a folder removes it from this list only: the folder and
-its files stay where they are. Changes apply at once, and **Close** closes the dialog.
-
-.. _dialog-restore-lists:
-
-Restore default lists
-~~~~~~~~~~~~~~~~~~~~~
-
-.. figure:: ../_static/screenshots/dialog_restore_lists.png
-   :alt: The question asked before restoring the default lists, with Cancel and Restore
-   :width: 42%
-   :align: center
-
-Asked before every picklist goes back to the one that comes with the app. **Restore** removes
-your own additions from all of them at once; **Cancel** changes nothing. To put back a single list,
-use **Restore defaults** in that list's dialog instead. The storage folders, scale targets, report
-sections and appearance are not picklists and stay as they are.

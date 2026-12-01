@@ -7,20 +7,25 @@ library;
 import 'dart:io';
 
 import 'package:dbs_annotator/core/bids.dart';
+import 'package:dbs_annotator/core/electrode/electrode_model.dart';
+import 'package:dbs_annotator/core/session/scale_presets.dart';
 import 'package:dbs_annotator/core/session/scale_scoring.dart';
 import 'package:dbs_annotator/report/longitudinal_sections.dart';
 import 'package:dbs_annotator/report/report_sections.dart';
 import 'package:dbs_annotator/report/upload_actions.dart';
 import 'package:dbs_annotator/ui/bids_merge_ui.dart';
 import 'package:dbs_annotator/ui/close_guard.dart';
+import 'package:dbs_annotator/ui/devices_dialog.dart';
 import 'package:dbs_annotator/ui/import_export_panel.dart';
 import 'package:dbs_annotator/ui/report_sections_dialog.dart';
 import 'package:dbs_annotator/ui/scale_targets_dialog.dart';
-import 'package:dbs_annotator/ui/theme.dart';
+import 'package:dbs_annotator/ui/stim_defaults_dialog.dart';
+import 'package:dbs_annotator/ui/stim_params_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+
+import 'screen_test_helpers.dart';
 
 const _fixture = 'sub-01_ses-20260203_task-programming_run-01_beh.tsv';
 
@@ -177,23 +182,48 @@ final List<_Case> _cases = [
   ),
 ];
 
+final _devices = ElectrodeCatalog.fromJson(
+  jsonAt('schema/electrode_models.json'),
+).devices;
+
+/// The picklist editors, wider than the theme's cap by design.
+final List<_Case> _editors = [
+  (
+    name: 'stimulation defaults',
+    open: (c) {
+      final limits = StimLimits.fromJson(jsonAt('schema/limits.json'));
+      showStimDefaultsDialog(
+        c,
+        limits: limits,
+        indications: ScalePresets.fromJson(jsonAt('schema/scale_presets.json'))
+            .pathologies,
+        defaults: limits.defaults,
+      );
+    },
+    then: null,
+  ),
+  (
+    name: 'leads and IPGs',
+    open: (c) => showDevicesDialog(c, devices: _devices, defaults: _devices),
+    then: null,
+  ),
+  (
+    name: 'leads and IPGs, lead design open',
+    open: (c) => showDevicesDialog(c, devices: _devices, defaults: _devices),
+    then: (t) => t.tap(find.byTooltip('Lead design').first),
+  ),
+];
+
 /// Window size and text scale: desktop, desktop at A+ max, a small window at
-/// A+ max, a phone, and a tablet in portrait.
+/// A+ max, two phones, and a tablet in portrait.
 const _screens = [
   (Size(1280, 800), 1.0),
   (Size(1280, 800), 1.6),
   (Size(800, 600), 1.6),
   (Size(360, 640), 1.0),
+  (Size(412, 915), 1.0),
   (Size(768, 1024), 1.3),
 ];
-
-/// The app's theme in a real text font. The test binding's default font draws
-/// every glyph as a full square, about twice as wide as a real font, which
-/// would fail labels that fit on screen.
-ThemeData _theme() {
-  final base = dbsTheme(Brightness.light);
-  return base.copyWith(textTheme: base.textTheme.apply(fontFamily: 'TestText'));
-}
 
 Future<BuildContext> _pumpHost(WidgetTester tester, Size size, double scale) {
   tester.view
@@ -204,7 +234,7 @@ Future<BuildContext> _pumpHost(WidgetTester tester, Size size, double scale) {
   return tester
       .pumpWidget(
         MaterialApp(
-          theme: _theme(),
+          theme: testTheme(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(scale)),
@@ -223,9 +253,15 @@ Future<BuildContext> _pumpHost(WidgetTester tester, Size size, double scale) {
       .then((_) => host);
 }
 
-/// The open dialog overflows nowhere, cuts no text, sits on screen, and is
-/// no wider than the theme's cap.
-void _expectFits(WidgetTester tester, Size size, String what) {
+/// The open dialog overflows nowhere, cuts no text, leaves every text field
+/// room for a value, sits on screen, and is no wider than the theme's cap
+/// unless [capped] is false.
+void _expectFits(
+  WidgetTester tester,
+  Size size,
+  String what, {
+  bool capped = true,
+}) {
   expect(tester.takeException(), isNull, reason: '$what: overflow');
   final dialog = find.byType(Dialog);
   expect(dialog, findsOneWidget, reason: what);
@@ -240,7 +276,9 @@ void _expectFits(WidgetTester tester, Size size, String what) {
     isTrue,
     reason: '$what: off screen ($rect in $size)',
   );
-  expect(rect.width, lessThanOrEqualTo(600), reason: '$what: too wide');
+  if (capped) {
+    expect(rect.width, lessThanOrEqualTo(600), reason: '$what: too wide');
+  }
   for (final p in tester.renderObjectList<RenderParagraph>(
     find.descendant(of: dialog, matching: find.byType(RichText)),
   )) {
@@ -250,21 +288,29 @@ void _expectFits(WidgetTester tester, Size size, String what) {
       reason: '$what: cut text "${p.text.toPlainText()}"',
     );
   }
+  for (final field
+      in find
+          .descendant(of: dialog, matching: find.byType(TextField))
+          .evaluate()) {
+    expect(
+      (field.renderObject! as RenderBox).size.width,
+      greaterThanOrEqualTo(48),
+      reason: '$what: a text field too narrow',
+    );
+  }
 }
 
 String _label(Size size, double scale) =>
     '${size.width.toInt()}x${size.height.toInt()}, text x$scale';
 
 void main() {
-  setUpAll(() async {
-    final loader = FontLoader('TestText')
-      ..addFont(rootBundle.load('assets/fonts/IBMPlexSans-Regular.ttf'))
-      ..addFont(rootBundle.load('assets/fonts/IBMPlexSans-Bold.ttf'));
-    await loader.load();
-  });
+  setUpAll(loadTestFont);
 
   for (final (size, scale) in _screens) {
-    for (final c in _cases) {
+    for (final (c, capped) in [
+      for (final c in _cases) (c, true),
+      for (final c in _editors) (c, false),
+    ]) {
       testWidgets('${c.name} fits at ${_label(size, scale)}', (tester) async {
         final host = await _pumpHost(tester, size, scale);
         c.open(host);
@@ -273,7 +319,7 @@ void main() {
           await then(tester);
           await tester.pumpAndSettle();
         }
-        _expectFits(tester, size, c.name);
+        _expectFits(tester, size, c.name, capped: capped);
       });
     }
 
@@ -320,7 +366,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          theme: _theme(),
+          theme: testTheme(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(scale)),

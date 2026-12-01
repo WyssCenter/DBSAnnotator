@@ -108,10 +108,10 @@ fight the line-ending filter and produce churn. Worth revisiting alongside a
 This app produces documents that go into a patient record. Two rules follow from
 that, and both have already caused real changes here:
 
-- **Never assert what the data does not support.** The reports say "last recorded
-  configuration", not "final settings", because nothing in the TSV records that a
-  clinician confirmed a choice. The block ranking refuses to run at all when no
-  scale targets have been set, rather than inventing them.
+- **Never assert what the data does not support.** The reports head a configuration
+  "Final settings" only when the clinician confirmed it, and "Last setting in the
+  file" otherwise. A session report made from a file ranks nothing until scale
+  targets are set, rather than inventing them.
 - **Never lose data silently.** If a character cannot be rendered, the export
   says so. If a file cannot be written, the write is atomic and the old file
   survives. A silent partial success is worse than a loud failure.
@@ -119,23 +119,31 @@ that, and both have already caused real changes here:
 ## Documentation
 
 Documentation lives in `docs/` (Sphinx, reStructuredText) and is published to
-Read the Docs. Pages under `docs/screens/` describe one screen each; the column
-tables and the sidecar example in `output_format` are rendered from
+Read the Docs. Pages under `docs/screens/` describe what the app shows: the visit
+step by step, the reports and exports of earlier visits, and the settings. The
+column tables and the sidecar example in `output_format` are rendered from
 `schema/tsv_schema.json` at build time, so edit the schema, not the page.
+Figures in `docs/screens/` point at `../_static/`, figures elsewhere at `_static/`.
 
 ### Screenshots
 
-The 32 images under `docs/_static/screenshots/` are generated from widget tests,
-never edited by hand, and committed, because Read the Docs cannot run a Flutter
-SDK inside its build limits. To regenerate after a UI change:
+The 32 images under `docs/_static/screenshots/` and the 10 report images under
+`docs/_static/reports/` are generated, never edited by hand, and committed,
+because Read the Docs cannot run a Flutter SDK inside its build limits. To
+regenerate after a UI change:
 
 ```powershell
 $env:DOCS_SCREENSHOT_DIR = "docs/_static/screenshots"
 flutter test test/docs/screenshots_test.dart
+uv run --no-project --with pymupdf --with pillow python tool/report_screenshots.py
+uv run --no-project --with pillow python tool/dialog_widths.py
 ```
 
-Without that variable a plain `flutter test` skips the whole file, so the working
-tree is never dirtied by accident.
+The widget tests write the screenshots and the report PDFs; `report_screenshots.py`
+cuts the report images from those PDFs, and `dialog_widths.py` sets each dialog
+figure's width in the docs to its share of the app window. Without the variable a
+plain `flutter test` skips the whole file, so the working tree is never dirtied by
+accident.
 
 Two rules the harness enforces, both of which had regressed before it did:
 
@@ -155,8 +163,9 @@ a finder that stopped matching, or a dialog that moved.
 
 ### Videos
 
-The docs have one video: a whole visit, at the top of the programming session
-page. The steps, the dialogs and the settings are documented with screenshots
+The docs have one video: a whole visit, at the top of the "Your first visit"
+page (`docs/quickstart.rst`). Its paths are raw HTML, which Sphinx does not
+check, so keep them relative to that page. The steps, the dialogs and the settings are documented with screenshots
 and text, so add a screenshot rather than another clip.
 
 The video is recorded from the real Windows app while an integration test in

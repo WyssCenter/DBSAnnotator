@@ -2,7 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Documentation
     url: https://dbs-annotator.readthedocs.io/
-    about: Installation, the four workflows, the output format and the reports.
+    about: Installation, the visit, reports and exports, and the output format.
   - name: Clinical safety concern
-    url: https://github.com/neuromodulation/DBSAnnotator/security/advisories/new
+    url: https://github.com/WyssCenter/DBSAnnotator/security/advisories/new
     about: Anything affecting the correctness of a document filed in a patient record. Report it privately.

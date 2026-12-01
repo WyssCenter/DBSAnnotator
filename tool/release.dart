@@ -12,7 +12,7 @@ import 'dart:io';
 
 const stages = ['alpha', 'beta', 'rc'];
 const towncrierSpec = 'towncrier@26.9.0';
-const repoUrl = 'https://github.com/neuromodulation/DBSAnnotator';
+const repoUrl = 'https://github.com/WyssCenter/DBSAnnotator';
 const releasesUrl = '$repoUrl/releases';
 const actionsUrl = '$repoUrl/actions';
 

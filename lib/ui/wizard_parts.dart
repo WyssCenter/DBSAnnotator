@@ -23,58 +23,66 @@ class StepControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const size = Size(120, 48);
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final size = Size(narrow ? 64 : 120, 48);
+    final notice = Text(
+      kNoticeShort,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    );
     return Material(
       elevation: 3,
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              OutlinedButton(
-                onPressed: onBack,
-                style: OutlinedButton.styleFrom(minimumSize: size),
-                child: const Text('Back'),
-              ),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    Text(
-                      kNoticeShort,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (action case (:final icon, :final text, :final onPressed))
-                FilledButton.icon(
-                  onPressed: onPressed,
-                  icon: Icon(icon),
-                  label: Text(text),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(180, 56),
-                    textStyle: Theme.of(context).textTheme.titleMedium,
+              Row(
+                children: [
+                  OutlinedButton(
+                    onPressed: onBack,
+                    style: OutlinedButton.styleFrom(minimumSize: size),
+                    child: const Text('Back'),
                   ),
-                )
-              else
-                FilledButton(
-                  onPressed: onNext,
-                  style: FilledButton.styleFrom(minimumSize: size),
-                  child: const Text('Next'),
-                ),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        if (!narrow) notice,
+                      ],
+                    ),
+                  ),
+                  if (action case (:final icon, :final text, :final onPressed))
+                    FilledButton.icon(
+                      onPressed: onPressed,
+                      icon: Icon(icon),
+                      label: Text(text),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size(narrow ? 0 : 180, 56),
+                        textStyle: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    )
+                  else
+                    FilledButton(
+                      onPressed: onNext,
+                      style: FilledButton.styleFrom(minimumSize: size),
+                      child: const Text('Next'),
+                    ),
+                ],
+              ),
+              if (narrow) notice,
             ],
           ),
         ),

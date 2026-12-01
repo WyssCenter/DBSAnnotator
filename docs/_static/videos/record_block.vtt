@@ -1,29 +1,38 @@
 WEBVTT
 
-00:00:01.078 --> 00:00:09.737
-A whole visit, start to end. In Session, type the patient ID and press Next: the session starts in the chosen BIDS folder.
+00:00:00.663 --> 00:00:09.867
+A whole visit, start to end. In Session, type the patient ID and press New session: the visit is saved in the chosen BIDS folder.
 
-00:00:15.162 --> 00:00:23.205
-Choose the DBS indication, here OCD, the anatomical target, the lead model and the IPG.
+00:00:12.880 --> 00:00:22.177
+Choose the DBS indication, here obsessive-compulsive disorder, the anatomical target, the lead, and the IPG with its position.
 
-00:00:40.895 --> 00:00:47.626
-The initial assessment documents how the patient arrives: the clinical scales, the medications and a note.
+00:00:33.933 --> 00:00:41.802
+The initial assessment documents how the patient arrives: the clinical scales, the medications, and how the past weeks went.
 
-00:01:05.944 --> 00:01:17.319
-Then the stimulation on arrival: 130 hertz, 5 milliamps, 90 microseconds on each side. Tap a contact twice for a cathode, and the case once for the anode.
+00:00:59.633 --> 00:01:15.861
+Use stimulation defaults fills the stimulation on arrival with the indication's defaults, here 130 hertz, 5 milliamps, 90 microseconds, to check against the programmer. Tap a contact twice for a cathode, and the case once for the anode.
 
-00:01:28.195 --> 00:01:36.819
-In Programming, raise the amplitude to 6 milliamps, rate the symptoms and side effects, note how the patient responds, and save.
+00:01:18.865 --> 00:01:27.384
+In Programming, each configuration is rated and saved. At 6 milliamps the patient is calmer, with warmth in the left arm.
 
-00:01:56.878 --> 00:02:03.876
-At 7 milliamps the patient is better: the configuration is starred and marked as the final settings.
+00:01:39.051 --> 00:01:47.327
+The next changes are made on the Percept programmer, so the stimulation settings are folded away: its export fills them in at the end.
 
-00:02:28.011 --> 00:02:31.016
-At 8 milliamps, side effects appear.
+00:01:47.435 --> 00:01:51.798
+At 7 milliamps mood is lighter, but the warmth is stronger.
 
-00:02:51.910 --> 00:02:57.318
-The charts follow every rating across the configurations, and the table lists them all.
+00:02:02.300 --> 00:02:10.192
+Steering the right lead onto two segments takes the warmth away. This configuration is starred and kept as the final settings.
 
-00:03:00.110 --> 00:03:06.888
-Next confirms the configuration the patient leaves on. Finish makes the reports and the BIDS export.
+00:02:21.725 --> 00:02:34.343
+On Finish, with the programmer's export filed in the visit's folder, Fill from Percept export previews what the device delivered, and Fill writes it in. The app then asks which settings the patient goes home on.
+
+00:02:47.437 --> 00:02:56.885
+The session report, for the patient record: the visit, every configuration with its ratings, and the settings read from the device, marked as such.
+
+00:03:08.520 --> 00:03:12.639
+For research, the visit is also exported as a BIDS folder.
+
+00:03:12.757 --> 00:03:18.861
+Back in Programming, the charts and the table show every configuration with the settings from the device.
 

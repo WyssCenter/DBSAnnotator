@@ -19,9 +19,10 @@ enum _Line {
     'scales, the medications, and how the past weeks went.',
   ),
   stimulation(
-    'The stimulation on arrival comes from the defaults of the indication: '
-    '130 hertz, 5 milliamps, 90 microseconds. Tap a contact twice for a '
-    'cathode, and the case once for the anode.',
+    'Use stimulation defaults fills the stimulation on arrival with the '
+    "indication's defaults, here 130 hertz, 5 milliamps, 90 microseconds, "
+    'to check against the programmer. Tap a contact twice for a cathode, and '
+    'the case once for the anode.',
   ),
   first(
     'In Programming, each configuration is rated and saved. At 6 milliamps '
@@ -37,9 +38,9 @@ enum _Line {
     'configuration is starred and kept as the final settings.',
   ),
   fill(
-    'Finish asks which configuration the patient leaves on. With the '
-    "programmer's export filed in the visit's folder, Fill from Percept "
-    'export previews what the device delivered, and Fill writes it in.',
+    "On Finish, with the programmer's export filed in the visit's folder, "
+    'Fill from Percept export previews what the device delivered, and Fill '
+    'writes it in. The app then asks which settings the patient goes home on.',
   ),
   report(
     'The session report, for the patient record: the visit, every '
@@ -79,6 +80,7 @@ void main() {
     await clinicalScores(tester);
     await arrivalNotes(tester);
     await _say(tester, _Line.stimulation);
+    await tapText(tester, 'Use stimulation defaults');
     await point(tester, find.text('Amplitude').first);
     await arrivalContacts(tester, model);
     await next(tester);
@@ -99,10 +101,10 @@ void main() {
 
     await _say(tester, _Line.fill);
     await next(tester);
-    await tapText(tester, 'Confirm');
     await tapText(tester, 'Fill from Percept export');
     await pause(tester, 3000);
     await tapText(tester, 'Fill');
+    await tapText(tester, 'Confirm');
     await center(tester, find.text('Session summary'));
     await pause(tester, 1500);
 

@@ -158,22 +158,36 @@ class _DevicesDialogState extends State<_DevicesDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, c) => Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (lead == null || c.maxWidth >= 900) ...[
-                      SizedBox(width: 180, child: _makerList()),
-                      const VerticalDivider(width: 16),
-                    ],
-                    Expanded(child: _editor()),
-                    if (lead != null) ...[
-                      const VerticalDivider(width: 16),
-                      SizedBox(width: _designerWidth, child: _designer(lead)),
-                    ],
-                  ],
-                ),
-              ),
+              child: screen.width < 600
+                  ? lead != null
+                        ? _designer(lead)
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(height: 160, child: _makerList()),
+                              const Divider(height: 16),
+                              Expanded(child: _editor()),
+                            ],
+                          )
+                  : LayoutBuilder(
+                      builder: (context, c) => Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (lead == null || c.maxWidth >= 900) ...[
+                            SizedBox(width: 180, child: _makerList()),
+                            const VerticalDivider(width: 16),
+                          ],
+                          Expanded(child: _editor()),
+                          if (lead != null) ...[
+                            const VerticalDivider(width: 16),
+                            SizedBox(
+                              width: _designerWidth,
+                              child: _designer(lead),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
             ),
             if (_error case final error?)
               Padding(
@@ -202,7 +216,6 @@ class _DevicesDialogState extends State<_DevicesDialog> {
             selected: i == _selected,
             title: Text(
               _makers[i].name.text.isEmpty ? '(unnamed)' : _makers[i].name.text,
-              overflow: TextOverflow.ellipsis,
             ),
             subtitle: Text(
               '${_count(_makers[i].leads.length, 'lead')}, '

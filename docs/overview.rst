@@ -1,5 +1,14 @@
-Overview
-========
+What it is
+==========
+
+Who it is for
+-------------
+
+Neurologists, psychiatrists and researchers who run DBS programming visits and
+want each one documented once, in a form that is both readable in a patient
+record and usable in an analysis six months later, including when the question
+is how this visit compares with the last four. What the app is meant for, and
+what it does not do, is set out in :doc:`intended_use`.
 
 Why this exists
 ---------------
@@ -30,8 +39,8 @@ scientifically interesting content is the content that gets dropped.
 What it records
 ---------------
 
-DBS Annotator sits alongside the programming device and records the session as
-it happens:
+DBS Annotator sits alongside the programming device during the visit, in clinic,
+and records the session as it happens:
 
 **Stimulation, per configuration.**
    Active contacts and their polarity on each lead, amplitude (including
@@ -71,17 +80,10 @@ configuration tried, one column per scale, and the values that belong to the
 visit or the patient in BIDS' own ``sessions.tsv`` and ``participants.tsv``.
 Files pool with a plain concatenation.
 
-**Say only what the data supports.** Reports call a configuration the one the
-patient was left on only when the clinician marked it so; otherwise they state
-"last recorded configuration", because nothing else in the record shows that a
-clinician confirmed a choice. Where the app ranks configurations, it refuses to
-do so until someone has said what "better" means for each scale. See
+**Say only what the data supports.** Reports head a configuration **Final settings**
+only when the clinician confirmed it; otherwise they head it **Last setting in the
+file**, because nothing else in the record shows that a clinician confirmed a choice.
+Where the app ranks configurations, it ranks against the targets in the ratings
+settings or those set for that session or report, and every report prints the
+targets it ranked by. See
 :ref:`what-the-reports-do-not-say`.
-
-Who it is for
--------------
-
-Neurologists, psychiatrists and researchers who run DBS programming visits and
-want each one documented once, in a form that is both readable in a patient
-record and usable in an analysis six months later, including when the question
-is how this visit compares with the last four.

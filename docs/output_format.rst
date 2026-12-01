@@ -34,9 +34,11 @@ For example:
    sub-01_ses-20260203_task-programming_run-01_beh.tsv
    sub-01_ses-20260203_task-notes_run-01_beh.tsv
 
-``run`` distinguishes several sessions on the same day and defaults to ``01``. It
-is an *index*, so it is reduced to digits and zero-padded. The subject label is
-sanitised to alphanumerics, so a typed ``/`` or ``..`` cannot escape into the
+``run`` tells apart several sessions of one patient with the same session label,
+task and acquisition. The app numbers runs per patient, session label, task and
+acquisition: the first is ``run-01``, and a new session with the same ones is saved
+as the next free run. It is an *index*, so it is reduced to digits and zero-padded.
+The subject label is sanitised to alphanumerics, so a typed ``/`` or ``..`` cannot escape into the
 path.
 
 .. note::
@@ -51,8 +53,9 @@ An example BIDS folder
 ----------------------
 
 The repository holds a complete, synthetic example: two visits of one patient
-with obsessive-compulsive disorder (OCD), written by the app's own export code, in
-`test/fixtures/bids <https://github.com/neuromodulation/DBSAnnotator/tree/main/test/fixtures/bids>`_.
+with obsessive-compulsive disorder, each saved as ``run-01`` of its session,
+written by the app's own export code, in
+`test/fixtures/bids <https://github.com/WyssCenter/DBSAnnotator/tree/main/test/fixtures/bids>`_.
 It is the folder the tests read back, so it always matches what the current
 version writes, and it is a convenient place to try an analysis before you
 have data of your own. No value in it comes from a real patient.
@@ -113,15 +116,18 @@ the combined table (see :ref:`combined-table`) does this for you.
 Which rows are which
 ~~~~~~~~~~~~~~~~~~~~
 
-Every row of the ``beh/`` file is a configuration that was tried and rated. The
-initial assessment is not a row there: it is the visit's row in
-``sessions.tsv``, which is why it never counts among the configurations tested.
+Every row of the ``beh/`` file is a configuration saved during the visit, most
+with their ratings. A row can carry no ratings: a setting added from the Percept
+export (see :doc:`device_exports`), or the arrival settings saved as a row of their
+own when the clinician chose **Same as on arrival** as the final settings. The
+initial assessment itself is not a row there: it is the run's row in
+``scans.tsv``, which is why it never counts among the configurations tested.
 
-``is_final = 1`` marks the configuration the patient was left on at the end of
-the visit, as the clinician marked it; every other row is ``0``. At most one row
-carries it, and none does when the clinician did not say. ``is_starred = 1``
-marks configurations the clinician starred as particularly good; any number of
-rows may.
+``is_final = 1`` marks the configuration the patient goes home on, as the
+clinician confirmed it; every other row is ``0``. At most one row carries it,
+and none does when the clinician did not say. ``is_starred = 1`` marks
+configurations the clinician starred during the visit, a clinical impression
+rather than a ranking; any number of rows may.
 
 Older files
 ~~~~~~~~~~~
@@ -294,8 +300,9 @@ Exporting a dataset
 ~~~~~~~~~~~~~~~~~~~
 
 A single file with BIDS entities in its name is still not a BIDS *dataset*. The
-specification wants a tree, and **Export → BIDS dataset** produces one as a zip,
-from any of the three screens that hold session data:
+specification wants a tree, and **BIDS folder (zip)** produces one as a zip, on
+Finish for the visit just recorded, or under **Reports and exports** on the Session
+step for the visits chosen there:
 
 .. code-block:: text
 
@@ -310,8 +317,8 @@ from any of the three screens that hold session data:
          sub-01_ses-20260203_task-programming_run-01_beh.tsv
          sub-01_ses-20260203_task-programming_run-01_beh.json
 
-The reports screen is the useful place to do this: it holds several visits of
-one patient, which is what the ``sub-``/``ses-`` hierarchy is for.
+**Reports and exports** is the useful place to do this: it holds several visits
+of one patient, which is what the ``sub-``/``ses-`` hierarchy is for.
 
 Reports are derived documents, so they belong under ``derivatives/`` rather than
 beside the raw data, and are written there with their own
@@ -327,10 +334,10 @@ One file per visit is right for recording and awkward for analysis: pooling a
 patient's visits, or several patients for a study, means concatenating a folder
 of files and losing the one thing that told their rows apart, the filename.
 
-**Combined table (TSV)**, on the reports screen, writes the
-imported sessions as one table, one row per configuration, with identity
-columns in front, and its ``.json`` sidecar beside it (see
-:doc:`screens/import_export` for where both are saved):
+**Combined table (TSV)**, under **Reports and exports** on the Session step
+(see :doc:`screens/import_export`), writes the chosen sessions as one table, one
+row per configuration, with identity columns in front, and its ``.json`` sidecar
+beside it:
 
 .. code-block:: text
 
@@ -353,16 +360,23 @@ tried is a row with ``is_initial = 0``. So:
 ``participant_id`` uses the BIDS spelling and the BIDS value shape deliberately,
 so the table joins onto ``participants.tsv`` with no transformation.
 
-``source_file`` is a key column rather than a convenience: ``run`` defaults
-to ``01`` and does not auto-increment, so two visits on the same day can share all three entities
-above, and the filename is then the only thing that separates their rows.
+``source_file`` is a key column rather than a convenience: the task and the
+acquisition have no column of their own, and runs are numbered per task and
+acquisition, so a programming session and a notes file of one visit can share all
+three entities above. The filename is then the only thing that separates their
+rows.
 
 .. note::
 
    ``session_id`` here is the **BIDS session label**, as ``sessions.tsv`` means
    it.
 
-Inside a BIDS dataset the same table is a **derivative**, because a table
+A notes file adds one row per note, with its time and text; the stimulation
+and scale columns of those rows are ``n/a``. The sidecar documents the four key
+columns and every session column, so the table can be read without this
+documentation at hand.
+
+Inside a BIDS folder the same table is a **derivative**, because a table
 spanning sessions cannot sit in a tree defined as one file per session:
 
 .. code-block:: text
@@ -372,6 +386,16 @@ spanning sessions cannot sit in a tree defined as one file per session:
      desc-aggregate_beh.tsv
      desc-aggregate_beh.json      every column documented
 
+**Export** first saves the table there, in the BIDS folder the chosen files were
+:ref:`read from <load-from-dataset>`, when every one of them came from it. The
+folder's ``dataset_description.json`` marks it as a derivative and names the app
+that produced it; it is written once and never replaced. The table itself is
+regenerated from the raw files, so exporting again replaces it, the previous
+version is kept beside it with a ``.bak-`` suffix, and the BIDS folder's
+``.bidsignore`` lists ``*.bak-*`` so the validator ignores the copy. Nothing in
+the raw ``sub-*`` tree is written. The app then offers to save a copy somewhere
+else too, as a ``.zip`` holding the table and its sidecar.
+
 Two things it will not do, and says so rather than doing them quietly: a file
 whose name carries no ``sub-`` or ``ses-`` entity is left out and named, because
 guessing entities would put a wrong subject label on clinical data; and the same
@@ -379,14 +403,16 @@ filename twice is refused rather than concatenated, because duplicate rows
 double every count derived from the table with nothing on the face of it to show
 why.
 
-A combined table saved into a dataset for chosen files is replaced by the next
-merge from the Reports screen, which rebuilds it from every session and notes
-file the dataset holds. A visit recorded straight into a dataset is added to the
-table once, when the recording ends: on leaving the screen, closing the window,
-or starting or opening another file. After an interrupted recording the table
-stays as it was until the next merge from Reports or the next visit recorded
-into the dataset. The previous copy is kept beside it with a ``.bak-`` suffix
-when the dataset is a folder.
+A combined table saved this way holds only the files you chose. The next
+:doc:`add to the BIDS folder <merge_rules>` replaces it with the table of every
+session and notes file the folder holds. A visit recorded straight into a BIDS
+folder is added to the table once, when the recording ends: on leaving the
+screen, closing the window, or starting another session. The app shows a short
+progress message while it does so, and names any file it had to leave out. After
+an interrupted recording, for example a crash, the table leaves out that visit
+until the next add from **Reports and exports** or the next visit recorded into
+the folder. When the table is replaced in a folder, the previous copy is kept
+beside it with a ``.bak-`` suffix.
 
 Notes files from earlier versions join this table one row per note, with only
 ``acq_time`` and ``notes`` filled.
@@ -415,7 +441,7 @@ The file used throughout this documentation, and in the app's own test suite, is
 **synthetic**. Every rating, stimulation parameter and timestamp in it is
 invented, and no recorded session went into it, which is why it can be
 published here at all. It is generated by ``tool/generate_fixtures.dart``, whose
-comments explain the structure the tests depend on. It describes a visit with a
+comments explain the structure the tests depend on. It describes a visit with an
 initial assessment, seven configurations tried after it, and the symptom and
 side effect ratings at each:
 

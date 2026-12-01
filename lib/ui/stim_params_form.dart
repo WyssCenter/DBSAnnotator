@@ -155,6 +155,7 @@ class StimParamsForm extends StatelessWidget {
     required this.frequency,
     required this.amplitude,
     required this.pulseWidth,
+    this.defaults,
   });
 
   final StimLimits limits;
@@ -162,19 +163,24 @@ class StimParamsForm extends StatelessWidget {
   final TextEditingController amplitude;
   final TextEditingController pulseWidth;
 
+  /// The indication's frequency, amplitude and pulse width, shown under the
+  /// fields and where - and + start from a blank one.
+  final List<num>? defaults;
+
   /// Adjust [controller] by [step] in [direction] (-1/+1), clamped to
-  /// [range]. A blank or non-numeric field starts at the range minimum,
-  /// like the desktop spin boxes.
+  /// [range]. A blank or non-numeric field starts at [start], else at the
+  /// range minimum.
   static void stepField({
     required TextEditingController controller,
     required LimitRange range,
     required double step,
     required int decimals,
     required int direction,
+    num? start,
   }) {
     final current = double.tryParse(controller.text.trim());
     final next = current == null
-        ? range.min
+        ? (start ?? range.min).toDouble()
         : (current + direction * step).clamp(range.min, range.max).toDouble();
     controller.text = steppedLabel(next, decimals);
   }
@@ -189,6 +195,7 @@ class StimParamsForm extends StatelessWidget {
     required int decimals,
     required String label,
     required int direction,
+    num? start,
   }) {
     void bump(double by) => stepField(
       controller: controller,
@@ -196,6 +203,7 @@ class StimParamsForm extends StatelessWidget {
       step: by,
       decimals: decimals,
       direction: direction,
+      start: start,
     );
     return IconButton.filledTonal(
       icon: Icon(direction > 0 ? Icons.add : Icons.remove),
@@ -214,6 +222,7 @@ class StimParamsForm extends StatelessWidget {
     required double step,
     required double fineStep,
     required int decimals,
+    num? start,
   }) {
     Widget button(int direction) => _stepButton(
       controller: controller,
@@ -223,6 +232,7 @@ class StimParamsForm extends StatelessWidget {
       decimals: decimals,
       label: label,
       direction: direction,
+      start: start,
     );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +251,9 @@ class StimParamsForm extends StatelessWidget {
                 tooltip: 'Clear $label',
                 onPressed: controller.clear,
               ),
-              helperText: '${_fmt(range.min)} to ${_fmt(range.max)} $unit',
+              helperText:
+                  '${_fmt(range.min)} to ${_fmt(range.max)} $unit'
+                  '${start == null ? '' : '. Default ${presetLabel(start)}'}',
             ),
           ),
         ),
@@ -266,6 +278,7 @@ class StimParamsForm extends StatelessWidget {
           step: limits.frequencyStep,
           fineStep: limits.frequencyFineStep,
           decimals: 0,
+          start: defaults?[0],
         ),
         const SizedBox(height: 16),
         _field(
@@ -276,6 +289,7 @@ class StimParamsForm extends StatelessWidget {
           step: limits.amplitudeStep,
           fineStep: limits.amplitudeFineStep,
           decimals: limits.amplitudeDecimals,
+          start: defaults?[1],
         ),
         const SizedBox(height: 16),
         _field(
@@ -286,6 +300,7 @@ class StimParamsForm extends StatelessWidget {
           step: limits.pulseWidthStep,
           fineStep: limits.pulseWidthFineStep,
           decimals: 0,
+          start: defaults?[2],
         ),
       ],
     );

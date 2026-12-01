@@ -18,7 +18,7 @@ import '../core/electrode/electrode_model.dart';
 import '../core/electrode/stimulation_rule.dart';
 import '../core/electrode/tokens.dart';
 import '../core/prefs/user_prefs.dart';
-import '../core/schema_columns.dart' show isInitialValue;
+import '../core/schema_columns.dart' show isInitialValue, stimColumns;
 import '../core/session/authoring.dart';
 import '../core/session/bids_folder.dart';
 import '../core/session/bids_session.dart';
@@ -273,6 +273,10 @@ class _SessionScreenState extends State<SessionScreen>
   final _removedSession = <_SessionScaleEdit>[];
 
   int _currentStep = 0;
+  final _stepScroll = ScrollController();
+
+  /// The rows as they were when the final settings were last confirmed.
+  String? _finalConfirmed;
 
   /// Shown on the Patient ID field when a session is started without one.
   String? _subjectError;
@@ -478,6 +482,7 @@ class _SessionScreenState extends State<SessionScreen>
     themeMode.removeListener(_rememberAppearance);
     textScale.removeListener(_rememberAppearance);
     _ids.dispose();
+    _stepScroll.dispose();
     _notesInitCtrl.dispose();
     _notesRecCtrl.dispose();
     _pathologyCtrl.dispose();
@@ -646,7 +651,12 @@ class _SessionScreenState extends State<SessionScreen>
     }
     _initialSaved = signature;
     autosave();
-    _snack('Initial assessment saved.');
+    _snack(
+      stim.values.every((v) => v.isEmpty)
+          ? 'Initial assessment saved without stimulation settings. Enter '
+                'them, or fill them from the Percept export on Finish.'
+          : 'Initial assessment saved.',
+    );
     return true;
   }
 
@@ -784,8 +794,8 @@ class _SessionScreenState extends State<SessionScreen>
 
   bool get _started => hasFile || widget.authoring != null;
 
-  /// Move to [step], saving the initial assessment when leaving it and asking
-  /// which configuration the patient leaves on when entering Finish.
+  /// Move to [step], saving the initial assessment when leaving it, and show
+  /// the step from its top.
   Future<void> _goTo(int step) async {
     if (step == _currentStep) return;
     if (_currentStep == 0 && _started && !await _followNewName()) return;
@@ -805,16 +815,12 @@ class _SessionScreenState extends State<SessionScreen>
       final catalog = rawCatalog.withDevices(_prefs.devices);
       if (!mounted || !_saveInitial(catalog, limits)) return;
     }
-    if (step == _finishStep && !await _confirmLeftOn()) return;
-    if (step == _assessmentStep) {
-      final limits = (await _contracts).$2.withDefaults(_prefs.stimDefaults);
-      _fillStimDefaults(limits.defaults[_pathologyCtrl.text.trim()]);
-    }
     if (!mounted) return;
     setState(() {
       if (step == _programmingStep) _seedProgramming();
       _currentStep = step;
     });
+    if (_stepScroll.hasClients) _stepScroll.jumpTo(0);
   }
 
   /// Fill Programming from the initial assessment whenever that or a lead
@@ -856,23 +862,6 @@ class _SessionScreenState extends State<SessionScreen>
     _starNext,
     _leavesOn,
   ].join('|');
-
-  /// Start both initial sides from the indication's [defaults], unless any
-  /// stimulation value is already there.
-  void _fillStimDefaults(List<num>? defaults) {
-    final sides = [_leftInit, _rightInit];
-    if (defaults == null ||
-        sides.any(
-          (s) => [s.freq, s.amp, s.pulseWidth].any((c) => c.text.isNotEmpty),
-        )) {
-      return;
-    }
-    for (final s in sides) {
-      s.freq.text = presetLabel(defaults[0]);
-      s.amp.text = presetLabel(defaults[1]);
-      s.pulseWidth.text = presetLabel(defaults[2]);
-    }
-  }
 
   /// One Programming block (is_initial=0); omitted ratings write the
   /// contract's omitted literal.
@@ -1597,6 +1586,7 @@ class _SessionScreenState extends State<SessionScreen>
       _snack('Save the initial assessment or a configuration first.');
       return;
     }
+    if (!await _finalSettled() || !mounted) return;
     final Map<String, dynamic> contract;
     try {
       contract = await loadTsvContract();
@@ -1631,6 +1621,7 @@ class _SessionScreenState extends State<SessionScreen>
       );
       return;
     }
+    if (!await _finalSettled() || !mounted) return;
     final sections = await _askSections();
     if (sections == null || !mounted) return;
     final attestation = await askAttestation(context, rated: true);
@@ -1725,6 +1716,8 @@ class _SessionScreenState extends State<SessionScreen>
     if (choice == null || !mounted) return;
     final catalog = (await _contracts).$1.withDevices(_prefs.devices);
     if (!mounted) return;
+    final confirmed = _finalConfirmed == _authoring.serialize();
+    final finalBefore = _finalState();
     setState(() {
       _invalidateEntryCharts();
       applyDeviceFill(
@@ -1740,13 +1733,38 @@ class _SessionScreenState extends State<SessionScreen>
       }
     });
     await autosave();
+    if (!mounted) return;
     _snack('Stimulation filled from the Percept export.');
+    if (_finalState() == finalBefore) {
+      if (confirmed) _finalConfirmed = _authoring.serialize();
+      return;
+    }
+    await _confirmFinal(
+      note:
+          'The Percept fill changed the saved settings. Confirm the final '
+          'settings again before the report.',
+    );
+  }
+
+  /// The number of blocks and the marked block's settings, which a fill
+  /// changes when the final settings need confirming again.
+  String _finalState() {
+    final marked = finalBlockIn(_authoring.rows);
+    final row = _authoring.rows
+        .where((r) => r.blockId == marked)
+        .firstOrNull
+        ?.toMap();
+    return jsonEncode([
+      {for (final r in _authoring.rows) r.blockId}.length,
+      for (final c in ['program_id', ...stimColumns]) row?[c] ?? '',
+    ]);
   }
 
   /// The last step: what was recorded, then the exports grouped by reader.
   Widget _finishView(_Leads leads) {
     final configs = testedCount(_authoring.rows);
     final leftOn = finalBlockIn(_authoring.rows);
+    final open = _finalOpen;
     final saved = savedLocation;
     Widget action(IconData icon, String label, VoidCallback onTap) =>
         OutlinedButton.icon(
@@ -1764,10 +1782,6 @@ class _SessionScreenState extends State<SessionScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Configurations tested: $configs'),
-              Text(
-                'Final settings: '
-                '${leftOn == null ? 'not noted' : _settingsOf(leftOn)}',
-              ),
               if (saved != null) Text('Saved to: $saved'),
             ],
           ),
@@ -1784,6 +1798,29 @@ class _SessionScreenState extends State<SessionScreen>
                 'Fill from Percept export',
                 _fillFromDevice,
               ),
+            ],
+          ),
+        ),
+        const Divider(height: 48),
+        TitledSection(
+          title: 'Final settings',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                leftOn != null
+                    ? _settingsOf(leftOn)
+                    : open
+                    ? 'Not chosen yet'
+                    : 'Not recorded',
+              ),
+              if (open)
+                Text(
+                  'Asked before the first report or export, and at Close.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              const SizedBox(height: 8),
+              action(Icons.home_outlined, 'Choose', _confirmFinal),
             ],
           ),
         ),
@@ -2011,31 +2048,42 @@ class _SessionScreenState extends State<SessionScreen>
       _syncVisitDetails();
     }
 
+    final narrow = MediaQuery.sizeOf(context).width < 600;
     Widget ipg(
       String label,
       TextEditingController model,
       TextEditingController position, {
       VoidCallback? remove,
-    }) => Row(
-      children: [
-        Expanded(flex: 3, child: menu(label, catalog.ipgs, controller: model)),
-        const SizedBox(width: 12),
-        Expanded(
-          flex: 2,
-          child: _choiceField(
-            controller: position,
-            label: 'Position',
-            options: _ipgPositions,
-          ),
-        ),
-        if (remove != null)
-          IconButton(
-            icon: const Icon(Icons.remove_circle_outline),
-            tooltip: 'Remove this IPG',
-            onPressed: remove,
-          ),
-      ],
-    );
+    }) {
+      final ipgField = menu(label, catalog.ipgs, controller: model);
+      final positionField = _choiceField(
+        controller: position,
+        label: 'Position',
+        options: _ipgPositions,
+      );
+      return Row(
+        children: [
+          if (narrow)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [ipgField, const SizedBox(height: 12), positionField],
+              ),
+            )
+          else ...[
+            Expanded(flex: 3, child: ipgField),
+            const SizedBox(width: 12),
+            Expanded(flex: 2, child: positionField),
+          ],
+          if (remove != null)
+            IconButton(
+              icon: const Icon(Icons.remove_circle_outline),
+              tooltip: 'Remove this IPG',
+              onPressed: remove,
+            ),
+        ],
+      );
+    }
 
     final same = _rightModelName == null;
     return TitledSection(
@@ -2141,9 +2189,6 @@ class _SessionScreenState extends State<SessionScreen>
     right: catalog.models[_rightModelName ?? _modelName],
   );
 
-  /// Ask which recorded block the patient leaves on, defaulting to the one
-  /// already marked, else the last, and write the choice into the file. False
-  /// when cancelled.
   /// A configuration's stimulation as values: "Left 130 Hz, 3.5 mA, 60 µs;
   /// Right 130 Hz, 4 mA, 60 µs". A side with nothing set reads "off".
   String _settingsOf(String blockId) {
@@ -2161,45 +2206,92 @@ class _SessionScreenState extends State<SessionScreen>
         '${side('Right', r.rightStimFreq, r.rightAmplitude, r.rightPulseWidth)}';
   }
 
-  Future<bool> _confirmLeftOn() async {
-    final blocks = <String, String>{};
+  /// The initial assessment, when it holds stimulation settings.
+  SessionRow? get _arrival => _authoring.rows
+      .where(
+        (r) =>
+            isInitialValue(r.isInitial) &&
+            stimColumns.any((c) => (r.toMap()[c] ?? '').isNotEmpty),
+      )
+      .firstOrNull;
+
+  /// Whether the final settings are still to be confirmed: there is a choice,
+  /// and the rows changed since the last answer.
+  bool get _finalOpen =>
+      (testedCount(_authoring.rows) > 0 || _arrival != null) &&
+      _finalConfirmed != _authoring.serialize();
+
+  /// True once the final settings are confirmed, asking first while they are
+  /// open; false when cancelled.
+  Future<bool> _finalSettled() async => !_finalOpen || await _confirmFinal();
+
+  /// Ask which settings the patient goes home on, under [note] when given, and
+  /// write the answer into the file. False when cancelled.
+  Future<bool> _confirmFinal({String? note}) async {
+    final blocks = <String, SessionRow>{};
     for (final r in _authoring.rows) {
-      if (isInitialValue(r.isInitial)) continue;
-      blocks.putIfAbsent(r.blockId, () => recordedTime(r.acqTime));
+      if (!isInitialValue(r.isInitial)) blocks.putIfAbsent(r.blockId, () => r);
     }
-    if (blocks.isEmpty) return true;
-    final marked = finalBlockIn(_authoring.rows);
-    var choice = marked ?? blocks.keys.last;
+    final arrival = _arrival;
+    String details(SessionRow r) {
+      final tokens = tokensOf(r)!;
+      return [
+        'Contacts: left ${lateralText(tokens, left: true)}, right '
+            '${lateralText(tokens, left: false)}',
+        if (r.programId.isNotEmpty) 'Program ${r.programId}',
+        if (r.fromDevice.isNotEmpty) 'Read from the Percept export',
+      ].join('\n');
+    }
+
+    const sameAsArrival = 'arrival';
+    String? choice = finalBlockIn(_authoring.rows);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('Which configuration does the patient leave on?'),
+          title: const Text('Which settings does the patient go home on?'),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
               child: RadioGroup<String>(
                 groupValue: choice,
-                onChanged: (v) => setState(() => choice = v ?? choice),
+                onChanged: (v) => setState(() => choice = v),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final e in blocks.entries)
+                    if (note != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(note),
+                      ),
+                    for (final MapEntry(key: id, value: r) in blocks.entries)
                       RadioListTile<String>(
-                        value: e.key,
+                        value: id,
                         dense: true,
-                        title: Text(_settingsOf(e.key)),
+                        title: Text(_settingsOf(id)),
                         subtitle: Text(
-                          '#${e.key}${e.value.isEmpty ? '' : ', ${e.value}'}',
+                          '#$id${recordedTime(r.acqTime).isEmpty ? '' : ', ${recordedTime(r.acqTime)}'}'
+                          '\n${details(r)}',
+                        ),
+                      ),
+                    if (arrival != null)
+                      RadioListTile<String>(
+                        value: sameAsArrival,
+                        dense: true,
+                        title: const Text('Same as on arrival'),
+                        subtitle: Text(
+                          '${_settingsOf(arrival.blockId)}\n'
+                          '${details(arrival)}',
                         ),
                       ),
                     const RadioListTile<String>(
                       value: '',
                       dense: true,
-                      title: Text('Not noted'),
+                      title: Text('Not recorded'),
                       subtitle: Text(
-                        'The report then shows the last configuration '
-                        'tested, and says so.',
+                        'The report then shows the last setting in the file, '
+                        'and says so.',
                       ),
                     ),
                   ],
@@ -2213,20 +2305,63 @@ class _SessionScreenState extends State<SessionScreen>
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: choice == null
+                  ? null
+                  : () => Navigator.pop(context, true),
               child: const Text('Confirm'),
             ),
           ],
         ),
       ),
     );
-    if (confirmed != true || !mounted) return false;
-    final picked = choice.isEmpty ? null : choice;
-    if (picked != marked) {
-      setState(() => _authoring.markFinalBlock(picked));
-      await autosave();
+    final picked = choice;
+    if (confirmed != true || picked == null || !mounted) return false;
+    final before = _authoring.serialize();
+    setState(() {
+      if (picked == sameAsArrival) {
+        _markArrivalFinal(arrival!);
+      } else {
+        _authoring.markFinalBlock(picked.isEmpty ? null : picked);
+      }
+      _finalConfirmed = _authoring.serialize();
+    });
+    if (_finalConfirmed != before) {
+      _invalidateEntryCharts();
+      autosave();
     }
     return true;
+  }
+
+  /// Mark the configuration with the same settings as [arrival], adding one
+  /// with them and no ratings when none has them: the BIDS tables carry no
+  /// mark on the initial assessment.
+  void _markArrivalFinal(SessionRow arrival) {
+    final cells = {for (final c in stimColumns) c: arrival.toMap()[c] ?? ''};
+    final same = _authoring.rows.where((r) {
+      final m = r.toMap();
+      return !isInitialValue(r.isInitial) &&
+          cells.entries.every((e) => m[e.key] == e.value);
+    }).firstOrNull;
+    final id =
+        same?.blockId ??
+        _authoring
+            .addInsert(
+              isInitial: false,
+              stim: cells,
+              programId: arrival.programId,
+              leftElectrodeModel: arrival.leftElectrodeModel,
+              rightElectrodeModel: arrival.rightElectrodeModel,
+              pathology: arrival.pathology,
+              target: arrival.target,
+              leftIpgModel: arrival.leftIpgModel,
+              rightIpgModel: arrival.rightIpgModel,
+              leftIpgPosition: arrival.leftIpgPosition,
+              rightIpgPosition: arrival.rightIpgPosition,
+              fromDevice: arrival.fromDevice,
+            )
+            .first
+            .blockId;
+    _authoring.markFinalBlock(id);
   }
 
   Widget _programCard() {
@@ -2287,6 +2422,7 @@ class _SessionScreenState extends State<SessionScreen>
     _SideInputs side,
     ElectrodeModel? model,
     StimLimits limits,
+    List<num>? defaults,
   ) {
     final locked = !side.enabled;
     final name = title.toLowerCase();
@@ -2313,6 +2449,7 @@ class _SessionScreenState extends State<SessionScreen>
                   frequency: side.freq,
                   amplitude: side.amp,
                   pulseWidth: side.pulseWidth,
+                  defaults: defaults,
                 ),
                 ListenableBuilder(
                   listenable: side.amp,
@@ -2340,6 +2477,8 @@ class _SessionScreenState extends State<SessionScreen>
     required _SideInputs left,
     required _SideInputs right,
   }) {
+    final indication = _pathologyCtrl.text.trim();
+    final defaults = limits.defaults[indication];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2360,9 +2499,28 @@ class _SessionScreenState extends State<SessionScreen>
             ),
           ],
         ),
-        _paramsCard('Left', left, leads.left, limits),
+        if (defaults != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Tooltip(
+              message: 'Fill both sides with the defaults for $indication.',
+              child: TextButton.icon(
+                onPressed: () {
+                  for (final s in [left, right]) {
+                    if (!s.enabled) continue;
+                    s.freq.text = presetLabel(defaults[0]);
+                    s.amp.text = presetLabel(defaults[1]);
+                    s.pulseWidth.text = presetLabel(defaults[2]);
+                  }
+                },
+                icon: const Icon(Icons.tune),
+                label: const Text('Use stimulation defaults'),
+              ),
+            ),
+          ),
+        _paramsCard('Left', left, leads.left, limits, defaults),
         const SizedBox(height: 12),
-        _paramsCard('Right', right, leads.right, limits),
+        _paramsCard('Right', right, leads.right, limits, defaults),
       ],
     );
   }
@@ -3066,49 +3224,49 @@ class _SessionScreenState extends State<SessionScreen>
   Widget _ratingRow(_SessionScaleEdit scale, StimLimits limits) {
     final bounds = scale.bounds(limits);
     final name = scale.name.text.trim();
+    final label = Text(name.isEmpty ? '(unnamed scale)' : name);
+    final slider = ScaleSlider(
+      value: bounds.value,
+      min: bounds.min,
+      max: bounds.max,
+      step: scale.step ?? 0.25,
+      omitted: scale.omitted,
+      quality: scale.mode == ScaleMode.ignore
+          ? null
+          : computeAggregateIndex(
+              {
+                name: {0: bounds.value},
+              },
+              const [0],
+              parseScaleTargets([
+                (
+                  name: name,
+                  min: bounds.min,
+                  max: bounds.max,
+                  mode: scale.mode,
+                  custom: scale.custom,
+                ),
+              ]),
+            )[0],
+      onChanged: (v) => setState(() {
+        scale.value = v;
+        scale.omitted = false;
+      }),
+      onOmitToggle: () => setState(() => scale.omitted = !scale.omitted),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(name.isEmpty ? '(unnamed scale)' : name),
-          ),
-          Expanded(
-            flex: 5,
-            child: ScaleSlider(
-              value: bounds.value,
-              min: bounds.min,
-              max: bounds.max,
-              step: scale.step ?? 0.25,
-              omitted: scale.omitted,
-              quality: scale.mode == ScaleMode.ignore
-                  ? null
-                  : computeAggregateIndex(
-                      {
-                        name: {0: bounds.value},
-                      },
-                      const [0],
-                      parseScaleTargets([
-                        (
-                          name: name,
-                          min: bounds.min,
-                          max: bounds.max,
-                          mode: scale.mode,
-                          custom: scale.custom,
-                        ),
-                      ]),
-                    )[0],
-              onChanged: (v) => setState(() {
-                scale.value = v;
-                scale.omitted = false;
-              }),
-              onOmitToggle: () =>
-                  setState(() => scale.omitted = !scale.omitted),
+      child: MediaQuery.sizeOf(context).width < 600
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [label, slider],
+            )
+          : Row(
+              children: [
+                Expanded(flex: 2, child: label),
+                Expanded(flex: 5, child: slider),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -3346,9 +3504,19 @@ class _SessionScreenState extends State<SessionScreen>
                     constraints: const BoxConstraints(maxWidth: 1200),
                     child: LayoutBuilder(
                       builder: (context, c) => Stepper(
+                        controller: _stepScroll,
                         type: c.maxWidth >= 900
                             ? StepperType.horizontal
                             : StepperType.vertical,
+                        contentPadding: MediaQuery.sizeOf(context).width < 600
+                            ? const EdgeInsetsDirectional.only(
+                                start: 16,
+                                end: 16,
+                                bottom: 24,
+                              )
+                            : null,
+                        connectorThickness:
+                            MediaQuery.sizeOf(context).width < 600 ? 0 : null,
                         currentStep: _currentStep,
                         onStepTapped: _goTo,
                         controlsBuilder: (context, details) =>
@@ -3406,6 +3574,7 @@ class _SessionScreenState extends State<SessionScreen>
   /// Close the app after the usual question about the recovery copy. On the
   /// desktop the window's close handler asks it.
   Future<void> _closeApp() async {
+    if (!await _finalSettled()) return;
     if (canWriteChosenFolder) {
       await windowManager.close();
       return;
@@ -3427,12 +3596,44 @@ class _SessionScreenState extends State<SessionScreen>
           ],
           _notesRecCtrl,
         ]),
-        builder: (context, _) => Row(
-          children: [
-            Expanded(child: _saveState(_recSignature() != _savedSignature)),
-            Flexible(flex: 3, child: _saveActions()),
-          ],
-        ),
+        builder: (context, _) {
+          final unsaved = _recSignature() != _savedSignature;
+          if (MediaQuery.sizeOf(context).width >= 600) {
+            return Row(
+              children: [
+                Expanded(child: _saveState(unsaved)),
+                Flexible(flex: 3, child: _saveActions()),
+              ],
+            );
+          }
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _saveState(unsaved),
+              Row(
+                children: [
+                  IconButton(
+                    isSelected: _starNext,
+                    icon: const Icon(Icons.star_border),
+                    selectedIcon: const Icon(Icons.star),
+                    tooltip: 'Star this configuration',
+                    onPressed: () => setState(() => _starNext = !_starNext),
+                  ),
+                  IconButton(
+                    isSelected: _leavesOn,
+                    icon: const Icon(Icons.home_outlined),
+                    selectedIcon: const Icon(Icons.home),
+                    tooltip: 'Final settings (patient goes home on this)',
+                    onPressed: () => setState(() => _leavesOn = !_leavesOn),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: _saveButton()),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     ),
   );
@@ -3482,34 +3683,34 @@ class _SessionScreenState extends State<SessionScreen>
         ),
       ),
       Tooltip(
-        message: 'Confirmed when the session ends.',
+        message: 'Confirmed on Finish.',
         child: FilterChip(
           label: const Text('Final settings (patient goes home on this)'),
           selected: _leavesOn,
           onSelected: (v) => setState(() => _leavesOn = v),
         ),
       ),
-      FilledButton.icon(
-        onPressed: () async {
-          final (rawCatalog, rawLimits, _) = await _contracts;
-          if (!mounted) return;
-          _insertRecording(
-            rawCatalog.withDevices(_prefs.devices),
-            rawLimits.withDefaults(_prefs.stimDefaults),
-          );
-        },
-        style: FilledButton.styleFrom(
-          backgroundColor: DbsColors.green,
-          foregroundColor: DbsColors.black,
-          minimumSize: const Size(0, 52),
-          textStyle: Theme.of(context).textTheme.titleMedium,
-        ),
-        icon: Icon(_editingBlock == null ? Icons.add : Icons.save_outlined),
-        label: Text(
-          _editingBlock == null ? 'Save configuration' : 'Save changes',
-        ),
-      ),
+      _saveButton(),
     ],
+  );
+
+  Widget _saveButton() => FilledButton.icon(
+    onPressed: () async {
+      final (rawCatalog, rawLimits, _) = await _contracts;
+      if (!mounted) return;
+      _insertRecording(
+        rawCatalog.withDevices(_prefs.devices),
+        rawLimits.withDefaults(_prefs.stimDefaults),
+      );
+    },
+    style: FilledButton.styleFrom(
+      backgroundColor: DbsColors.green,
+      foregroundColor: DbsColors.black,
+      minimumSize: const Size(0, 52),
+      textStyle: Theme.of(context).textTheme.titleMedium,
+    ),
+    icon: Icon(_editingBlock == null ? Icons.add : Icons.save_outlined),
+    label: Text(_editingBlock == null ? 'Save configuration' : 'Save changes'),
   );
 }
 

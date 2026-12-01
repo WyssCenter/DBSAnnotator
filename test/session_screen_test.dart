@@ -5,8 +5,10 @@ import 'package:dbs_annotator/app_info.dart' show kNoticeShort;
 import 'package:dbs_annotator/core/electrode/electrode_model.dart';
 import 'package:dbs_annotator/core/schema_columns.dart' show isInitialValue;
 import 'package:dbs_annotator/core/session/authoring.dart';
+import 'package:dbs_annotator/core/session/bids_session.dart';
 import 'package:dbs_annotator/core/session/scale_presets.dart';
 import 'package:dbs_annotator/core/session/session_row.dart';
+import 'package:dbs_annotator/core/tsv.dart';
 import 'package:dbs_annotator/ui/electrode_view.dart';
 import 'package:dbs_annotator/ui/scale_slider.dart';
 import 'package:dbs_annotator/ui/session_screen.dart';
@@ -674,31 +676,88 @@ void main() {
     expect(find.text('Frequency'), findsNWidgets(2));
   });
 
-  testWidgets('the initial assessment starts from the indication defaults', (
-    tester,
-  ) async {
+  String sideText(WidgetTester tester, String label, int side) => tester
+      .widget<TextField>(
+        find.descendant(
+          of: find.widgetWithText(TextFormField, label).at(side),
+          matching: find.byType(TextField),
+        ),
+      )
+      .controller!
+      .text;
+
+  testWidgets('the indication defaults are hints, and an initial assessment '
+      'without stimulation is saved blank and says so', (tester) async {
+    final authoring = SessionAuthoring();
+    await pumpWizard(tester, authoring: authoring);
+    await tapNext(tester);
+    await choosePathology(tester, "Parkinson's disease");
+    await tapNext(tester);
+
+    for (final side in [0, 1]) {
+      for (final label in ['Frequency', 'Amplitude', 'Pulse width']) {
+        expect(sideText(tester, label, side), '', reason: label);
+      }
+    }
+    final range = limits.frequency;
+    expect(
+      find.text(
+        '${presetLabel(range.min)} to ${presetLabel(range.max)} Hz. '
+        'Default 130',
+      ),
+      findsNWidgets(2),
+    );
+    expect(find.text('Use stimulation defaults'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Score').first, '30');
+    await tapNext(tester);
+    final initial = authoring.rows.where((r) => isInitialValue(r.isInitial));
+    expect(initial, isNotEmpty);
+    expect(
+      initial.every(
+        (r) => [r.leftStimFreq, r.leftAmplitude].every((v) => v == ''),
+      ),
+      isTrue,
+    );
+    expect(
+      find.text(
+        'Initial assessment saved without stimulation settings. Enter them, '
+        'or fill them from the Percept export on Finish.',
+      ),
+      findsOneWidget,
+    );
+    expect(sideText(tester, 'Frequency', 0), '');
+  });
+
+  testWidgets('Use stimulation defaults fills both sides, and - and + start '
+      'from the default', (tester) async {
     await pumpWizard(tester);
     await tapNext(tester);
     await choosePathology(tester, "Parkinson's disease");
     await tapNext(tester);
 
-    String text(String label, int side) => tester
-        .widget<TextField>(
-          find.descendant(
-            of: find.widgetWithText(TextFormField, label).at(side),
-            matching: find.byType(TextField),
-          ),
-        )
-        .controller!
-        .text;
+    expect(
+      find.byTooltip(
+        "Fill both sides with the defaults for Parkinson's disease.",
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Use stimulation defaults'));
+    await tester.pump();
     for (final side in [0, 1]) {
-      expect(text('Frequency', side), '130');
-      expect(text('Amplitude', side), '1.5');
-      expect(text('Pulse width', side), '60');
+      expect(sideText(tester, 'Frequency', side), '130');
+      expect(sideText(tester, 'Amplitude', side), '1.5');
+      expect(sideText(tester, 'Pulse width', side), '60');
     }
-    expect(find.byType(ActionChip), findsNothing);
 
-    // A changed value is kept when coming back, not reset to the default.
+    await tester.tap(find.byTooltip('Clear Amplitude').first);
+    await tester.pump();
+    final increase = find.byTooltip('Increase Amplitude').first;
+    await tester.ensureVisible(increase);
+    await tester.tap(increase);
+    await tester.pump();
+    expect(sideText(tester, 'Amplitude', 0), '1.5');
+
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Amplitude').first,
       '2',
@@ -706,7 +765,133 @@ void main() {
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
     await tapNext(tester);
-    expect(text('Amplitude', 0), '2');
+    expect(sideText(tester, 'Amplitude', 0), '2');
+  });
+
+  SessionAuthoring visit() {
+    const model = 'Medtronic SenSight B33005';
+    Map<String, String> stim(String amplitude) => {
+      'left_stim_freq': '130',
+      'left_amplitude': amplitude,
+      'left_pulse_width': '60',
+    };
+    return SessionAuthoring()
+      ..addInsert(
+        isInitial: true,
+        stim: stim('2'),
+        scales: const [(name: 'Y-BOCS', value: '30')],
+        leftElectrodeModel: model,
+        rightElectrodeModel: model,
+        at: DateTime(2026, 2, 3, 9),
+      )
+      ..addInsert(
+        isInitial: false,
+        stim: stim('3'),
+        scales: const [(name: 'Mood', value: '5')],
+        leftElectrodeModel: model,
+        rightElectrodeModel: model,
+        at: DateTime(2026, 2, 3, 9, 10),
+      );
+  }
+
+  const question = 'Which settings does the patient go home on?';
+
+  Future<void> answer(WidgetTester tester, Finder option) async {
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the final settings are asked at the first report, with '
+      'nothing chosen for the clinician, and not again', (tester) async {
+    final authoring = visit();
+    await pumpWizard(tester, authoring: authoring);
+    await tapNext(tester, 4);
+    expect(find.text('Final settings'), findsOneWidget);
+    expect(find.text('Not chosen yet'), findsOneWidget);
+
+    await tester.tap(find.text('Report (PDF)'));
+    await tester.pumpAndSettle();
+    expect(find.text(question), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Confirm'))
+          .onPressed,
+      isNull,
+    );
+    expect(find.text('Same as on arrival'), findsOneWidget);
+    expect(find.text('Not recorded'), findsOneWidget);
+    expect(
+      find.text(
+        'The report then shows the last setting in the file, and says so.',
+      ),
+      findsOneWidget,
+    );
+    await answer(tester, find.textContaining('#1'));
+    expect(finalBlockIn(authoring.rows), '1');
+    expect(find.text('Session report sections'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Report (Word)'));
+    await tester.pumpAndSettle();
+    expect(find.text(question), findsNothing);
+    expect(find.text('Session report sections'), findsOneWidget);
+  });
+
+  testWidgets('Close asks for the final settings while they are open', (
+    tester,
+  ) async {
+    await pumpWizard(tester, authoring: visit());
+    await tapNext(tester, 4);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text(question), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text(question), findsNothing);
+    expect(find.text('Close'), findsOneWidget);
+  });
+
+  testWidgets('Same as on arrival marks a configuration, which keeps the mark '
+      'through the BIDS tables', (tester) async {
+    final authoring = visit();
+    await pumpWizard(tester, authoring: authoring);
+    await tapNext(tester, 4);
+    await tester.tap(find.text('Choose'));
+    await tester.pumpAndSettle();
+    await answer(tester, find.text('Same as on arrival'));
+
+    final marked = finalBlockIn(authoring.rows);
+    expect(marked, '2');
+    final added = authoring.rows.singleWhere((r) => r.blockId == marked);
+    expect(isInitialValue(added.isInitial), isFalse);
+    expect(added.leftAmplitude, '2');
+    expect(added.scaleName, '');
+    expect(find.text('Not chosen yet'), findsNothing);
+
+    final t = splitSession(
+      authoring.rows,
+      sessionId: 'ses-20260203',
+      participantId: 'sub-01',
+    );
+    final back = joinSession(
+      behRows: parseTsvRecords(behTsv(t)),
+      visit: t.visit,
+      initial: t.initial,
+      participant: t.participant,
+      scaleNames: t.scaleNames,
+    );
+    final kept = back.singleWhere((r) => r.blockId == finalBlockIn(back));
+    expect(isInitialValue(kept.isInitial), isFalse);
+    expect(kept.leftAmplitude, '2');
+
+    await tester.tap(find.text('Choose'));
+    await tester.pumpAndSettle();
+    await answer(tester, find.text('Same as on arrival'));
+    expect(finalBlockIn(authoring.rows), '2');
+    expect({for (final r in authoring.rows) r.blockId}, hasLength(3));
   });
 
   testWidgets('the ratings start from the targets in their settings', (
@@ -790,7 +975,6 @@ void main() {
       for (final r in authoring.rows)
         if (r.isInitial == '0') r,
     ];
-    expect(authoring.rows.first.isInitial, '1');
     expect(recorded, hasLength(pdRows.length));
     expect(recorded.first.scaleName, first);
     expect(recorded.first.scaleValue, limits.sessionScaleOmittedTsv);

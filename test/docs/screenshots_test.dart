@@ -35,7 +35,8 @@ import 'package:dbs_annotator/core/brand_palette.dart';
 import 'package:dbs_annotator/core/electrode/electrode_model.dart';
 import 'package:dbs_annotator/core/electrode/geometry.dart';
 import 'package:dbs_annotator/core/electrode/stimulation_rule.dart';
-import 'package:dbs_annotator/core/prefs/user_prefs.dart' show debugPrefsDir;
+import 'package:dbs_annotator/core/prefs/user_prefs.dart'
+    show UserPrefs, debugPrefsDir;
 import 'package:dbs_annotator/core/session/authoring.dart';
 import 'package:dbs_annotator/core/session/session_file.dart';
 import 'package:dbs_annotator/core/session/scale_presets.dart';
@@ -55,6 +56,7 @@ import 'package:dbs_annotator/ui/close_guard.dart';
 import 'package:dbs_annotator/ui/electrode_view.dart';
 import 'package:dbs_annotator/ui/import_export_panel.dart';
 import 'package:dbs_annotator/ui/painter_font.dart';
+import 'package:dbs_annotator/ui/preview_parts.dart' show ratingTargets;
 import 'package:dbs_annotator/ui/report_sections_dialog.dart';
 import 'package:dbs_annotator/ui/save_target.dart' show debugSaveDir;
 import 'package:dbs_annotator/ui/scale_slider.dart';
@@ -78,23 +80,25 @@ final String? _outDir = Platform.environment['DOCS_SCREENSHOT_DIR'];
 
 final String? _storeDir = Platform.environment['STORE_SCREENSHOT_DIR'];
 
-const _storeDevices = <(String, Size, double)>[
-  ('phone', Size(405, 720), 8 / 3),
-  ('tablet', Size(1280, 720), 2),
+/// Play shows no caption under a screenshot, so its sets carry one in a band.
+const _storeDevices = <(String, Size, double, bool)>[
+  ('phone', Size(405, 720), 8 / 3, true),
+  ('tablet', Size(1280, 720), 2, true),
+  ('desktop', Size(1440, 810), 16 / 9, false),
 ];
+
+const double _bandHeight = 88;
 
 const _boundary = ValueKey('docs-screenshot');
 
 /// Resolved once in `setUpAll`; applied to every capture's theme.
 String? _textFont;
 
-/// The two canvas widths every capture uses. One number per layout rather
-/// than one per screenshot: mixed widths render at different apparent scales
-/// on the same documentation page. [_wide] is above the 900 px breakpoint in
-/// `session_screen.dart`, so the two-row layout the docs describe is what gets
-/// drawn; [_narrow] is below it.
+/// The canvas widths: [_wide] is above the 900 px breakpoint in `session_screen.dart`,
+/// [_narrow] frames the side menu, and [_phone] is a phone in portrait.
 const double _wide = 1440;
 const double _narrow = 900;
+const double _phone = 412;
 
 /// The window a dialog is measured in. A dialog that is only a paragraph
 /// grows with the window, in the app as here, so those are measured in
@@ -122,10 +126,6 @@ const double _windowHeight = 1000;
 /// Device pixels of background kept below the last painted row of a trimmed
 /// capture. 32 device pixels is 16 logical, which reads as a margin.
 const int _trimMargin = 32;
-
-// One consistent patient across every capture, so the screenshots read as one
-// session rather than as unrelated fragments: sub-01, run 01, an OCD scale
-// set, a segmented Medtronic lead with current steered across two segments.
 
 const _fixture = exampleFixture;
 const _defaultModel = 'Medtronic SenSight B33005';
@@ -295,12 +295,12 @@ Future<void> _shoot(
   double pixelRatio = 2,
 }) async {
   debugDisableShadows = false;
+  FocusManager.instance.primaryFocus?.unfocus();
   for (final r in tester.allRenderObjects) {
     r.markNeedsPaint();
   }
   for (final e in find.byType(ScaffoldMessenger).evaluate()) {
-    ((e as StatefulElement).state as ScaffoldMessengerState)
-        .removeCurrentSnackBar();
+    ((e as StatefulElement).state as ScaffoldMessengerState).clearSnackBars();
   }
   await tester.pump();
   // Image.asset decodes asynchronously and never completes under the fake
@@ -608,6 +608,48 @@ Future<void> _selectProgram(WidgetTester tester, {String program = 'B'}) async {
   await tester.pumpAndSettle();
 }
 
+/// The example visits copied to `build/DBS study`, the only BIDS folder in a
+/// temporary preferences file.
+Directory _exampleFolder() {
+  final temp = Directory.systemTemp.createTempSync('dbs_shots');
+  addTearDown(() => temp.deleteSync(recursive: true));
+  final bids = Directory('build/DBS study');
+  if (bids.existsSync()) bids.deleteSync(recursive: true);
+  addTearDown(() => bids.deleteSync(recursive: true));
+  final source = Directory('test/fixtures/bids');
+  for (final f in source.listSync(recursive: true).whereType<File>()) {
+    final to = File('${bids.path}/${f.path.substring(source.path.length + 1)}');
+    to.parent.createSync(recursive: true);
+    f.copySync(to.path);
+  }
+  File('${temp.path}/dbs_user_prefs.json').writeAsStringSync(
+    jsonEncode({
+      'bids_folders': [
+        {'name': 'DBS study', 'path': bids.path},
+      ],
+    }),
+  );
+  debugPrefsDir = temp;
+  addTearDown(() => debugPrefsDir = null);
+  return bids;
+}
+
+/// Choose the example patient once [bids] has loaded, and wait for the visits.
+Future<void> _choosePatient(WidgetTester tester, Directory bids) async {
+  await settleUntil(
+    tester,
+    bids,
+    () => find.text('Patient').evaluate().isNotEmpty,
+  );
+  await _tapText(tester, 'Patient');
+  await tester.tap(find.text(_subjectId).last);
+  await settleUntil(
+    tester,
+    bids,
+    () => find.text('All visits').evaluate().isNotEmpty,
+  );
+}
+
 /// Step 0: a patient and a run, so the BIDS filename the app composes is real.
 Future<void> _seedFileStep(WidgetTester tester) async {
   await _type(tester, 'Patient ID', _subjectId);
@@ -747,7 +789,9 @@ void main() {
   }
 
   setUpAll(() async {
-    final support = Directory.systemTemp.createTempSync('docs_support');
+    final support = Directory('build/DBS Annotator');
+    if (support.existsSync()) support.deleteSync(recursive: true);
+    support.createSync(recursive: true);
     debugSaveDir = Directory.systemTemp.createTempSync('docs_save');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -769,12 +813,17 @@ void main() {
     }
   });
 
+  setUp(() => rootBundle.evict('schema/scale_presets.json'));
+
   if (_storeDir != null) {
-    for (final (device, size, ratio) in _storeDevices) {
+    for (final (device, size, ratio, banded) in _storeDevices) {
       testWidgets('store: $device', (tester) async {
+        final caption = ValueNotifier('');
+        addTearDown(caption.dispose);
+        final band = banded ? _bandHeight : 0.0;
         final tall = Size(size.width, _maxHeight);
-        Future<void> shoot(String name, [Finder? top]) async {
-          FocusManager.instance.primaryFocus?.unfocus();
+        Future<void> shoot(String name, String text, [Finder? top]) async {
+          caption.value = text;
           await tester.binding.setSurfaceSize(size);
           await tester.pumpAndSettle();
           if (top != null) {
@@ -795,40 +844,91 @@ void main() {
         }
 
         final (catalog, limits, presets) = await _contracts();
+        final bids = _exampleFolder();
+        final screen = SessionScreen(
+          catalog: catalog,
+          limits: limits,
+          scalePresets: presets,
+          authoring: _seededAuthoring(),
+        );
         await _pump(
           tester,
-          SessionScreen(
-            catalog: catalog,
-            limits: limits,
-            scalePresets: presets,
-            authoring: _seededAuthoring(),
-          ),
+          !banded
+              ? screen
+              : Column(
+                  children: [
+                    Material(
+                      color: const Color(kBlack),
+                      child: SizedBox(
+                        height: band,
+                        width: double.infinity,
+                        child: Center(
+                          child: ValueListenableBuilder(
+                            valueListenable: caption,
+                            builder: (context, text, _) => Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: Text(
+                                text,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: _textFont,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.2,
+                                  color: const Color(0xFFFFFFFF),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(child: screen),
+                  ],
+                ),
           size: tall,
-          windowHeight: size.height,
+          windowHeight: size.height - band,
         );
+        await _choosePatient(tester, bids);
         await _seedFileStep(tester);
+        await shoot(
+          '5_visits',
+          'Every visit of a patient in one place',
+          device == 'phone' ? find.textContaining('2 visits') : null,
+        );
         await _next(tester);
-        await shoot('4_devices', find.text('DBS indication and target'));
         await _next(tester);
         await _seedConfiguration(tester, catalog.models[_defaultModel]!);
-        await shoot('2_contacts', find.text('Contacts'));
+        await shoot(
+          '2_contacts',
+          'Tap contacts on the lead diagram',
+          find.text('Contacts'),
+        );
         await _next(tester);
         await _seedRatings(tester);
         await _type(tester, 'Notes', _recordingNotes);
         await shoot(
           '1_programming',
+          'Rate each configuration as you test it',
           find.text('Symptom and side effect ratings'),
         );
         await _tapText(tester, 'Comparison charts');
-        await shoot('3_charts', find.textContaining('Configurations tested'));
-
-        await _pump(
-          tester,
-          _panel(ImportExportPanel(initialFiles: exampleVisits())),
-          size: tall,
-          windowHeight: size.height,
+        await shoot(
+          '3_charts',
+          'Compare ratings across configurations',
+          find.textContaining('Configurations tested'),
         );
-        await shoot('5_reports');
+        await _next(tester);
+        await shoot(
+          '4_finish',
+          'PDF and Word reports for the patient record',
+          find.text('Final settings'),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
       });
     }
 
@@ -838,7 +938,7 @@ void main() {
     ]) {
       testWidgets('store: $name', (tester) async {
         final wide = size.width > size.height;
-        final icon = wide ? 220.0 : 360.0;
+        final icon = wide ? 200.0 : 240.0;
         final align = wide ? TextAlign.start : TextAlign.center;
         TextStyle text(double fontSize, int color, [FontWeight? weight]) =>
             TextStyle(
@@ -853,7 +953,7 @@ void main() {
           Material(
             color: const Color(kBlack),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 80),
+              padding: const EdgeInsets.symmetric(horizontal: 100),
               child: Flex(
                 direction: wide ? Axis.horizontal : Axis.vertical,
                 mainAxisAlignment: wide
@@ -864,7 +964,7 @@ void main() {
                     borderRadius: BorderRadius.circular(icon * 0.2),
                     child: Image.asset(appIconAsset, width: icon),
                   ),
-                  const SizedBox.square(dimension: 56),
+                  const SizedBox.square(dimension: 48),
                   Flexible(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -879,13 +979,19 @@ void main() {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Document DBS programming visits.\n'
-                          'Get reports for the patient record.',
+                          'Document DBS programming visits in clinic.\n'
+                          'PDF and Word reports. BIDS data for research.',
                           textAlign: align,
-                          style: text(28, kGreenLighter),
+                          style: text(24, kGreenLighter),
                         ),
-                        const SizedBox(height: 40),
-                        Image.asset(lockupWhiteAsset, height: 34),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Works offline. Not a medical device.',
+                          textAlign: align,
+                          style: text(20, 0xFFFFFFFF),
+                        ),
+                        const SizedBox(height: 32),
+                        Image.asset(lockupWhiteAsset, height: 48),
                       ],
                     ),
                   ),
@@ -905,28 +1011,7 @@ void main() {
 
   testWidgets('session: file step', (tester) async {
     final (catalog, limits, presets) = await _contracts();
-    final temp = Directory.systemTemp.createTempSync('dbs_shots');
-    addTearDown(() => temp.deleteSync(recursive: true));
-    final bids = Directory('build/OCD-DBS');
-    if (bids.existsSync()) bids.deleteSync(recursive: true);
-    addTearDown(() => bids.deleteSync(recursive: true));
-    final source = Directory('test/fixtures/bids');
-    for (final f in source.listSync(recursive: true).whereType<File>()) {
-      final to = File(
-        '${bids.path}/${f.path.substring(source.path.length + 1)}',
-      );
-      to.parent.createSync(recursive: true);
-      f.copySync(to.path);
-    }
-    File('${temp.path}/dbs_user_prefs.json').writeAsStringSync(
-      jsonEncode({
-        'bids_folders': [
-          {'name': 'OCD-DBS', 'path': bids.path},
-        ],
-      }),
-    );
-    debugPrefsDir = temp;
-    addTearDown(() => debugPrefsDir = null);
+    final bids = _exampleFolder();
     await _pump(
       tester,
       SessionScreen(
@@ -936,18 +1021,7 @@ void main() {
         authoring: _seededAuthoring(),
       ),
     );
-    await settleUntil(
-      tester,
-      bids,
-      () => find.text('Patient').evaluate().isNotEmpty,
-    );
-    await _tapText(tester, 'Patient');
-    await tester.tap(find.text(_subjectId).last);
-    await settleUntil(
-      tester,
-      bids,
-      () => find.text('All visits').evaluate().isNotEmpty,
-    );
+    await _choosePatient(tester, bids);
     await _seedFileStep(tester);
     await _shootFitted(tester, 'session_step0_file');
   });
@@ -1015,9 +1089,7 @@ void main() {
     await _shootFitted(tester, 'session_step1_config');
   });
 
-  testWidgets('session: initial configuration (narrow)', (tester) async {
-    // Below the 900 px breakpoint the two rows stack into one column, which
-    // is the layout a phone or a tablet in portrait actually gets.
+  testWidgets('session: initial configuration (phone)', (tester) async {
     final (catalog, limits, presets) = await _contracts();
     await _pump(
       tester,
@@ -1027,7 +1099,7 @@ void main() {
         scalePresets: presets,
         authoring: SessionAuthoring(),
       ),
-      size: const Size(_narrow, _maxHeight),
+      size: const Size(_phone, _maxHeight),
     );
     await _seedFileStep(tester);
     await _choosePathology(tester);
@@ -1035,8 +1107,8 @@ void main() {
     await _shootFitted(
       tester,
       'session_step1_narrow',
-      width: _narrow,
-      max: 4400,
+      width: _phone,
+      height: 1800,
     );
   });
 
@@ -1160,11 +1232,13 @@ void main() {
         authoring: _seededAuthoring(),
       ),
     );
+    await _seedFileStep(tester);
     for (var i = 0; i < 4; i++) {
       await _next(tester);
     }
-    await _tapText(tester, 'Confirm');
     await _shootFitted(tester, 'session_finish');
+    await _tapText(tester, 'Choose');
+    await _shootDialog(tester, 'dialog_final_settings');
   });
 
   // ---- Dialogs ----------------------------------------------------------
@@ -1211,13 +1285,13 @@ void main() {
     File('${temp.path}/dbs_user_prefs.json').writeAsStringSync(
       jsonEncode({
         'bids_folders': [
-          {'name': 'OCD-DBS', 'path': r'D:\Studies\OCD-DBS'},
+          {'name': 'DBS study', 'path': r'D:\Studies\DBS study'},
           {
             'name': 'Movement disorders',
             'path': r'D:\Studies\Movement disorders',
           },
         ],
-        'default_bids_folder': 'OCD-DBS',
+        'default_bids_folder': 'DBS study',
       }),
     );
     debugPrefsDir = temp;
@@ -1234,7 +1308,7 @@ void main() {
     await settleUntil(
       tester,
       temp,
-      () => find.text('OCD-DBS').evaluate().isNotEmpty,
+      () => find.text('DBS study').evaluate().isNotEmpty,
     );
     await _tapTooltip(tester, 'Open navigation menu');
     await _tapText(tester, 'Storage folders (BIDS)');
@@ -1305,7 +1379,7 @@ void main() {
         authoring: SessionAuthoring(),
       ),
     );
-    const root = 'C:/Studies/OCD-DBS';
+    const root = 'C:/Studies/DBS study';
     const visit =
         'sub-01/ses-20260203/beh/'
         'sub-01_ses-20260203_task-programming_run-01_beh';
@@ -1432,9 +1506,10 @@ void main() {
     final out = Directory('build/docs_reports')..createSync(recursive: true);
     final catalog = (await _contracts()).$1;
     final visits = exampleVisits();
+    final known = await tester.runAsync(() => ratingTargets(UserPrefs()));
     final prefs = defaultScalePrefsFor([
       for (final v in visits) ...v.rows.where((r) => r.isInitial.trim() != '1'),
-    ]);
+    ], known: known!);
 
     final session = buildSessionReportData(
       rows: visits.first.rows,

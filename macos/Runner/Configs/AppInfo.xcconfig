@@ -11,4 +11,4 @@ PRODUCT_NAME = dbs_annotator
 PRODUCT_BUNDLE_IDENTIFIER = ch.wysscenter.dbsAnnotator
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 ch.wysscenter. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Wyss Center for Bio and Neuroengineering, Massachusetts General Hospital, and Harvard Medical School

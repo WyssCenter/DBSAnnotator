@@ -181,8 +181,7 @@ section.wy-nav-content-wrap,
  * 100%, where the room is scarce and shrinking them would only hurt.
  *
  * Dialog captures are excluded: each is already a small panel floating inside
- * its own image, so narrowing the image narrows the dialog twice over. So is
- * the logo, which sets its own width.
+ * its own image, so narrowing the image narrows the dialog twice over.
  *
  * The selector keys on `_images/`, not on `_static/screenshots/`: Sphinx copies
  * every referenced image into `_images/` and rewrites the src, so a rule
@@ -194,7 +193,7 @@ section.wy-nav-content-wrap,
 @media (min-width: 1100px) {
   .rst-content
     a.image-reference
-    img[src*="_images/"]:not([src*="dialog_"]):not([src*="logo"]) {
+    img[src*="_images/"]:not([src*="dialog_"]) {
     width: 70% !important;
   }
 }
@@ -206,11 +205,6 @@ section.wy-nav-content-wrap,
   font-size: 90%;
   font-style: italic;
   margin-top: 0.4em;
-}
-
-/* Home-page logo: centred at its declared width, and unframed. */
-.rst-content img[src*="logo.png"] {
-  box-shadow: none;
 }
 
 /*

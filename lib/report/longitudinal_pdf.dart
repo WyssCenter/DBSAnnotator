@@ -54,9 +54,9 @@ pw.Widget _fitWidth(Uint8List png, double width) {
 
 /// Under the Visits table, in both formats.
 const kProgrammeNote =
-    'The program shown is the one the clinician marked as left on, where '
-    'marked; otherwise the last configuration tested at that visit, which '
-    'is not necessarily one a clinician confirmed.';
+    'The program shown is from the final settings, where the clinician '
+    'confirmed them; otherwise from the last setting in the file for that '
+    'visit, which a clinician did not necessarily confirm.';
 
 /// Figure 1's caption, the same in both formats.
 const kClinicalFigureCaption =

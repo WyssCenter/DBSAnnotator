@@ -95,7 +95,6 @@ jobs:
     name: BIDS validator
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -116,7 +115,8 @@ jobs:
       - name: Validate it
         run: |
           deno run -ERWN jsr:@bids/validator@3.0.2 build/bids-dataset --json > build/bids-report.json || true
-          deno run -ERWN jsr:@bids/validator@3.0.2 build/bids-dataset > build/bids-report.txt 2>&1 || true
+          status=0
+          deno run -ERWN jsr:@bids/validator@3.0.2 build/bids-dataset > build/bids-report.txt 2>&1 || status=$?
           {
             echo '### BIDS validator'
             echo ''
@@ -124,6 +124,7 @@ jobs:
             tail -60 build/bids-report.txt || echo 'the validator produced no output'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
       - uses: actions/upload-artifact@v7
         if: always()

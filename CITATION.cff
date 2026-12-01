@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: >-
-  DBS Annotator: recording deep brain stimulation programming visits in an
+  DBS Annotator: documenting deep brain stimulation programming visits in an
   analysis-ready format
 message: If you use this software, please cite it as below.
 type: software
@@ -15,17 +15,9 @@ authors:
     email: richard.kohler@wysscenter.ch
     affiliation: Wyss Center for Bio and Neuroengineering, Geneva, Switzerland
     # orcid: 'https://orcid.org/0000-0000-0000-0000'   # TODO: add before submission
-repository-code: https://github.com/neuromodulation/DBSAnnotator
+repository-code: https://github.com/WyssCenter/DBSAnnotator
 url: https://dbs-annotator.readthedocs.io/
-abstract: >-
-  DBS Annotator records the programming visits that follow deep brain
-  stimulation surgery, the appointments at which a neurologist or psychiatrist
-  tests stimulation configurations and optimises them, over months or years as
-  the parameters need adapting. It writes them to BIDS tab-separated files,
-  capturing the relationship between the stimulation delivered at each
-  configuration and the clinical response observed. It runs fully offline on
-  iPadOS, Android, Windows, macOS and Linux, and produces PDF and Word reports for the patient
-  record.
+# abstract: >-   # TODO (authors): write the abstract
 keywords:
   - deep brain stimulation
   - DBS programming
