@@ -11,7 +11,7 @@ const String appName = 'DBS Annotator';
 /// footers and document metadata, so `version_parity_test.dart` guards it
 /// against drift.
 const String appVersion = '0.7.0';
-const String repoUrl = 'https://github.com/neuromodulation/DBSAnnotator';
+const String repoUrl = 'https://github.com/WyssCenter/DBSAnnotator';
 const String issuesUrl = '$repoUrl/issues';
 const String docsUrl = 'https://dbs-annotator.readthedocs.io/';
 const String contactEmail = 'lucia.poma@wysscenter.ch';
@@ -115,8 +115,7 @@ const String appIconAsset = 'assets/icon/app_icon.png';
 /// About dialog and used for the desktop window.
 const String appLogoAsset = 'assets/icon/desktop_icon.png';
 
-/// The Wyss Center lockup, mark plus wordmark, in the two official variants.
-const String lockupBlackAsset = 'assets/icon/wyss_lockup_black.png';
+/// The Wyss Center lockup in white, for the publisher's store graphics.
 const String lockupWhiteAsset = 'assets/icon/wyss_lockup_white.png';
 
 /// The app icon as a widget, [size] logical pixels square. A missing asset
@@ -133,26 +132,6 @@ class AppLogo extends StatelessWidget {
     height: size,
     filterQuality: FilterQuality.medium,
     errorBuilder: (_, _, _) => Icon(Icons.psychology_outlined, size: size),
-  );
-}
-
-/// The full lockup, picking the variant the current theme can show: the black
-/// artwork disappears on a dark scaffold and the white on a light one.
-class WyssLockup extends StatelessWidget {
-  const WyssLockup({super.key, this.height = 28});
-
-  /// Logical height; the lockup is 6.4 times as wide.
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => Image.asset(
-    Theme.of(context).brightness == Brightness.dark
-        ? lockupWhiteAsset
-        : lockupBlackAsset,
-    height: height,
-    filterQuality: FilterQuality.medium,
-    // A packaging slip should cost the lockup, not the dialog.
-    errorBuilder: (_, _, _) => const SizedBox.shrink(),
   );
 }
 
@@ -242,8 +221,6 @@ Widget _about(Size screen) => AboutDialog(
     _LinkLine(label: 'Contact', text: contactEmail, uri: contactUri),
     const SizedBox(height: 12),
     const Text('© 2026 $copyrightHolders'),
-    const Text('MIT License. Publisher: $publisher.'),
-    const SizedBox(height: 12),
-    const WyssLockup(),
+    const Text('MIT License.'),
   ],
 );

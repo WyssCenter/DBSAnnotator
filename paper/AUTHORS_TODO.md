@@ -3,39 +3,68 @@
 Everything here needs a decision or a fact that is not in the repository. Delete this
 file once the paper is submitted.
 
+## 0. Placeholders in paper.md
+
+`paper.md` is an outline: each section is a **TODO (authors)** list of what to cover, for
+the authors to write up, and its front matter has `# TODO (authors)` comments. Besides the
+text itself, these facts are needed; JOSS will not accept the paper while any is missing.
+
+- [ ] **ORCIDs** for both authors (front matter). The placeholder `0000-0000-0000-0000`
+      fails editorialbot. Add the same ORCIDs to `CITATION.cff`, where the lines are
+      commented out.
+- [ ] **Date** (front matter): the submission date, as `%e %B %Y`.
+- [ ] **Statement of need**: citations for the description of current practice (vendor
+      programmers hold device state, not ratings; the rest is free-text notes, paper or
+      local spreadsheets).
+- [ ] **State of the field**: any other tool, registry or common data element effort for
+      DBS programming a reviewer would expect, with a citation, and why this software does
+      not extend it.
+- [ ] **Research impact statement**: evidence of realized impact a reviewer can check
+      (sites and clinical teams using the app, number of visits or patients documented,
+      over what period, studies, datasets or publications), or, if there is none yet,
+      credible near-term significance such as a named study that plans to use it. The
+      paragraph above the placeholder states only what the repository shows: version 0.7.0
+      in the Microsoft Store, on Google Play and as a GitHub release, the docs, the
+      synthetic example and the schema.
+- [ ] **AI usage disclosure**: the whole section. JOSS requires it, including an explicit
+      statement if no generative AI was used; if it was, which tools, for what, and how
+      their output was checked. Only the authors can write this.
+- [ ] **Acknowledgements**: funding sources with grant numbers, and contributors who are
+      not authors. The git history shows commits from Matteo Vissani (3) and Alan Bush (1);
+      decide whether to acknowledge them.
+
 ## 1. Authorship
 
 JOSS requires that every author made a substantial contribution to the *software*.
 The repository records these names, but a record is not an author list:
 
-- **Lucia Poma** - lead author and developer (`lib/app_info.dart`).
-- ~~**Richard Köhler** - recorded as maintainer in the project's earlier
-  documentation. Confirm whether this is an authorship contribution.~~
-  **Resolved: included as an author** (maintainer's decision). Note the evidence
-  a reviewer could check: `git log -- lib` shows 0 commits from him to the
-  submitted Flutter app, and 29 to the `src/` Qt implementation the paper cites
-  as its reference. If asked, the contribution to point at is that
-  implementation and the format it established, not the Dart code. **He still
-  needs a real ORCID.**
-- The copyright line names three institutions: Massachusetts General Hospital,
-  Harvard Medical School, and the Wyss Center for Bio and Neuroengineering.
-  Institutions are affiliations, not authors - decide who from each, if anyone,
+- **Lucia Poma**: lead author and developer (`lib/app_info.dart`).
+- **Richard M. Köhler**: included as an author (maintainer's decision). **His contribution
+  still needs to be stated by the authors**, in case a reviewer asks. Evidence a reviewer
+  could check, as of 30 November 2026: `git shortlog -sn HEAD -- lib` shows 9 commits from
+  him to the Flutter app (all between 4 and 6 November 2026), and `-- src` shows 29 to the
+  Qt implementation the app replaces. He still needs a real ORCID.
+- The copyright line names three institutions: the Wyss Center for Bio and
+  Neuroengineering, Massachusetts General Hospital, and Harvard Medical School.
+  Institutions are affiliations, not authors: decide who from each, if anyone,
   should appear.
 
-`paper/paper.md` currently lists one author, one affiliation, and a placeholder ORCID
-(`0000-0000-0000-0000`). Every author needs a real ORCID and a numbered affiliation.
-`CITATION.cff` carries the same single author and a commented-out ORCID line; keep the
-two files consistent.
+`paper/paper.md` lists two authors with one affiliation, and `CITATION.cff` the same two;
+keep the two files consistent.
 
-## 2. The statement of need needs citations
+## 2. Citations
 
-The argument in `paper.md` is built from the software's own design decisions and is
-accurate, but it cites only the BIDS paper. An uncited claim about clinical practice is
-the most likely thing a reviewer challenges. `paper/paper.bib` lists what is missing.
+`paper.bib` now cites BIDS, REDCap, Lead-DBS and iEEG-BIDS, each checked against PubMed. Its
+header lists what is still missing. Two notes:
 
-Also worth adding, and impossible to write from the code: **evidence of real use** -
-which sites, how many sessions, over what period. A tool with demonstrated clinical use
-is a substantially stronger submission.
+- **perceive.** The paper links to its GitHub repository without a citation. The only
+  citable source found is a congress abstract: W.-J. Neumann, "Perceive: A data extraction
+  and analysis toolbox for brain signals from sensing enabled deep brain stimulators",
+  the 2022 International Congress of the Movement Disorder Society, published in Movement
+  Disorders 37, suppl. 2, according to a web search. Its page numbers were not verified. Decide whether to
+  cite it, and check the reference first.
+- An uncited claim about clinical practice is the most likely thing a reviewer challenges
+  (see the Statement of need placeholder above).
 
 ## 3. Release artefacts JOSS will not proceed without
 
@@ -44,11 +73,13 @@ is a substantially stronger submission.
 - Then set `version`, `date-released` and `doi` in `CITATION.cff`, which currently has
   TODO comments for the last two.
 
-## 4. Check before making it permanently public
+## 4. Check before submitting
 
-- ~~The example session under `test/fixtures/` is used throughout the documentation
-  and the paper's worked example. Confirm it is de-identified.~~ **Resolved:** it is
-  now synthetic, generated by `tool/generate_fixtures.dart`. No recorded session is
-  published, so there is nothing to confirm with an ethics board.
-- `paper.md` makes no test-count claim, deliberately - the README's number will drift.
+- The paper describes behaviour that changed in this round: the final settings confirmed
+  on the Finish step, the "Last setting in the file" heading, and the platform statement
+  (Windows and Android in their stores, Linux from GitHub, macOS and iPadOS in
+  preparation). Re-read those sentences against the released app.
+- `paper.md` makes no test-count claim, deliberately: the README's number would drift.
   If you add one at submission time, re-run `flutter test` and use the real figure.
+- The example session under `test/fixtures/` is synthetic, generated by
+  `tool/generate_fixtures.dart`. No recorded session is published.

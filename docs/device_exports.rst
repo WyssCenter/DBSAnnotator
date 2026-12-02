@@ -1,5 +1,5 @@
-Stimulation settings from the Percept export
-============================================
+After the visit: settings from the Percept export
+=================================================
 
 A Medtronic Percept PC or RC records what it delivered. When the clinician
 programmer saves its session report, the JSON file holds the groups the patient
@@ -42,18 +42,28 @@ BIDS sidecars, are left alone. When a visit was saved as several exports, for
 example after the programmer reconnected, put them all in the folder: their
 timelines are read together.
 
+How the file gets there depends on the device running the app:
+
+* **On a computer**, copy it into the BIDS folder you chose, under
+  ``sub-<id>/ses-<id>/ieeg/``.
+* **On an iPad**, the BIDS folder is in the app's own storage, which the Files app
+  shows under *On My iPad*. Copy the export there, into the visit's ``ieeg/``
+  folder.
+* **On Android** it is not possible: the BIDS folder is in the app's private
+  storage, which no other app can write into.
+
 The export holds the patient's name, date of birth and medical record number.
-The app never reads those parts, but the file itself keeps them, so a BIDS folder
-holding exports needs the protection of the patient record, and the exports must
-be removed or de-identified before the folder is shared. The app's own BIDS
-export (:ref:`bids-dataset-export`) does not include them.
+See :doc:`privacy` before you keep or share a BIDS folder that holds exports.
 
 Filling a session
 -----------------
 
-Open the session, go to the Finish step and choose **Fill from Percept export**
-under **From the device**. The session has to be saved in the BIDS folder that
-holds the visit, since that is where the export is looked for.
+The fill is made on the Finish step of the session that is open, including one
+reopened from its recovery copy: choose **Fill from Percept export** under **From
+the device**. The session has to be saved in the BIDS folder that holds the visit,
+since that is where the export is looked for. A session that was closed is not
+reopened for recording, so copy the export into ``ieeg/`` before you close the
+visit.
 
 A preview lists what would change before anything is written:
 
@@ -68,12 +78,16 @@ A preview lists what would change before anything is written:
   the stimulator, so that the device's left lead is read as the session's right.
 
 Nothing is written until **Fill** is chosen. The session is then saved as usual.
+When the fill changed the configuration marked as the final settings, or added
+configurations, the app asks for the :ref:`final settings <final-settings>` again
+before the report. A setting the fill added, such as the device's last setting, is
+then one of the options.
 
 When the settings will come from the export, the program, parameters and contacts can be folded
 away during the visit with the arrow beside **Stimulation settings** in Initial assessment and
-Programming (see :doc:`screens/programming_session`). What stays on screen is still saved with
-every configuration until the export replaces it, so check the preview for configurations the
-device could not fill.
+Programming (see :doc:`screens/programming_session`). Whatever is in them, empty unless you
+entered it, is still saved with every configuration until the export replaces it, so check the
+preview for configurations the device could not fill.
 
 How the values are matched
 --------------------------

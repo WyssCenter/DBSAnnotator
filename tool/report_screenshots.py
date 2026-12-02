@@ -50,7 +50,7 @@ SECTIONS = {
     },
     "longitudinal_report": {
         "clinical": "Clinical scales by visit",
-        "session_scales": "Session scales by visit and block",
+        "session_scales": "Symptom and side effect ratings by visit and configuration",
         "visits": "Visits",
     },
 }
@@ -139,7 +139,7 @@ def main() -> int:
             match = next(((p, top) for p, top, text in starts if text == heading), None)
             if match is None:
                 print(f"  {report}: heading not found: {heading!r}", file=sys.stderr)
-                continue
+                return 1
             page_index, top = match
             page = doc[page_index]
             later = [t for p, t, _ in starts if p == page_index and t > top]

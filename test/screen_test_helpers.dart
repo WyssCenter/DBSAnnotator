@@ -14,11 +14,27 @@ import 'package:dbs_annotator/ui/close_guard.dart';
 import 'package:dbs_annotator/ui/save_target.dart';
 import 'package:dbs_annotator/ui/session_screen.dart';
 import 'package:dbs_annotator/ui/stim_params_form.dart';
+import 'package:dbs_annotator/ui/theme.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// The app's theme in a real text font. The test binding's default font draws
+/// every glyph as a full square, about twice as wide as a real font, which
+/// would fail labels that fit on screen.
+ThemeData testTheme() {
+  final base = dbsTheme(Brightness.light);
+  return base.copyWith(textTheme: base.textTheme.apply(fontFamily: 'TestText'));
+}
+
+/// Loads the font [testTheme] uses; call it in setUpAll.
+Future<void> loadTestFont() =>
+    (FontLoader('TestText')
+          ..addFont(rootBundle.load('assets/fonts/IBMPlexSans-Regular.ttf'))
+          ..addFont(rootBundle.load('assets/fonts/IBMPlexSans-Bold.ttf')))
+        .load();
 
 Future<void> settleUntil(
   WidgetTester tester,

@@ -912,7 +912,8 @@ class _ImportExportPanelState extends State<ImportExportPanel> {
         () => _addToDataset(inPlace: true),
         canWriteChosenFolder
             ? null
-            : 'A tablet cannot be given a writable folder. Use Export.',
+            : 'A phone or tablet cannot be given a writable folder. Use '
+                  'Export.',
       ),
       _btn('Export', () => _addToDataset(inPlace: false)),
     ],

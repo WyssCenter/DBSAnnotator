@@ -1,13 +1,6 @@
 DBS Annotator
 =============
 
-.. image:: _static/logo.png
-   :alt: Wyss Center
-   :width: 340px
-   :align: center
-
-|
-
 .. important::
 
    DBS Annotator is not a medical device and does not carry a CE mark.
@@ -20,23 +13,25 @@ psychiatrist, who tries stimulation configurations and settles on one that works
 That takes a visit or several, and the parameters go on being adapted over months
 or years.
 
-DBS Annotator documents those visits: the stimulation parameters tried on each
-contact, the clinical and session scale ratings at every configuration, side
-effects, and free-text notes. They are written to tab-separated files laid out
-to :doc:`BIDS <output_format>` (the Brain Imaging Data Structure, a community
-standard for organising neuroscience data), so they go straight into analysis. It also produces
-clinician-readable :doc:`PDF and Word reports <reports>` for the patient
-record. New to the terms? See :doc:`glossary`.
+DBS Annotator documents those visits, in clinic, as they happen: the stimulation
+parameters tried on each contact, the clinical and session scale ratings at every
+configuration, side effects, and free-text notes. They are written to tab-separated
+files laid out to :doc:`BIDS <output_format>` (the Brain Imaging Data Structure, a
+community standard for organising neuroscience data), so they go straight into
+analysis. It also produces clinician-readable :doc:`PDF and Word reports <reports>`
+for the patient record. New to the terms? See :doc:`glossary`.
 
-It runs **fully offline**: no account, no server, no telemetry. It is available
-for iPadOS, Android, Windows, macOS and Linux, published by the Wyss Center for
-Bio and Neuroengineering in the app stores and, for Linux, on GitHub. See
-:doc:`installation`.
+DBS Annotator is from the Wyss Center for Bio and Neuroengineering, Massachusetts
+General Hospital and Harvard Medical School. It runs **fully offline**: no account,
+no server, no telemetry. It is in the Microsoft Store for Windows and in Google Play
+for Android, and installs on Linux with one terminal command from GitHub. macOS and
+iPadOS are coming. See :doc:`installation`.
 
 .. note::
 
    This is research software. It documents what was recorded; it does not
-   recommend stimulation settings. See :ref:`what-the-reports-do-not-say`.
+   connect to or program the stimulator, and it does not recommend stimulation
+   settings. See :doc:`intended_use`.
 
 At a glance
 -----------
@@ -49,8 +44,8 @@ At a glance
    * - Aspect
      - Detail
    * - Platforms
-     - iPadOS, Android, Windows and macOS from each platform's app store; Linux
-       with a one-line terminal install from GitHub
+     - Windows from the Microsoft Store and Android from Google Play; Linux with
+       a one-line terminal install from GitHub; macOS and iPadOS coming
    * - Data files
      - A BIDS folder: ``_beh.tsv`` with one row per configuration, the visit in
        ``sessions.tsv``, the patient in ``participants.tsv``, each with a JSON
@@ -73,27 +68,31 @@ At a glance
 
 .. toctree::
    :maxdepth: 2
-   :caption: Screens
+   :caption: Using it
 
    screens/programming_session
+   device_exports
    screens/import_export
+   reports
+   screens/settings
 
 .. toctree::
    :maxdepth: 2
-   :caption: Outputs
+   :caption: For your institution
+
+   intended_use
+   privacy
+   faq
+
+.. toctree::
+   :maxdepth: 2
+   :caption: For researchers
 
    output_format
-   device_exports
-   reports
-
-.. toctree::
-   :maxdepth: 2
-   :caption: Reference
-
+   merge_rules
    default_lists
-   faq
-   privacy
+   developers
    changelog
 
 What changed in each version is in the :doc:`changelog`; the downloads for each
-release are on `GitHub <https://github.com/neuromodulation/DBSAnnotator/releases>`_.
+release are on `GitHub <https://github.com/WyssCenter/DBSAnnotator/releases>`_.

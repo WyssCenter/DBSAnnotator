@@ -15,7 +15,7 @@
       {
         "name": "is_starred",
         "type": "integer",
-        "description": "``1`` on a configuration the clinician starred during the visit as a particularly good one; ``0`` elsewhere. Any number of rows may be starred. A star records a clinical impression, not a ranking."
+        "description": "``1`` on a configuration the clinician starred during the visit; ``0`` elsewhere. Any number of rows may be starred. A star records a clinical impression, not a ranking."
       },
       {
         "name": "program_id",

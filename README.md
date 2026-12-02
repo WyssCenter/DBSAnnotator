@@ -1,44 +1,52 @@
 # DBS Annotator
 
-[![CI](https://github.com/neuromodulation/DBSAnnotator/actions/workflows/ci.yml/badge.svg)](https://github.com/neuromodulation/DBSAnnotator/actions/workflows/ci.yml)
+[![CI](https://github.com/WyssCenter/DBSAnnotator/actions/workflows/ci.yml/badge.svg)](https://github.com/WyssCenter/DBSAnnotator/actions/workflows/ci.yml)
 [![Docs](https://readthedocs.org/projects/dbs-annotator/badge/?version=latest)](https://dbs-annotator.readthedocs.io/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> [!IMPORTANT]
-> DBS Annotator is not a medical device and does not carry a CE mark.
+DBS Annotator documents deep brain stimulation (DBS) programming visits in
+clinic. It is for the clinicians who program DBS, and for the researchers who
+analyse those visits. It is free and open source, from the Wyss Center for Bio
+and Neuroengineering, Massachusetts General Hospital and Harvard Medical School.
 
-Annotate deep brain stimulation programming visits, and get analysis-ready data
-out.
+- **Documents the visit.** For each configuration you test: the stimulation
+  settings of each side, the active contacts on a drawing of the lead, symptom
+  and side effect ratings, and notes, each with its time. The visit is saved in
+  a BIDS folder, ready for analysis.
+- **Reports for the patient record.** PDF and Word reports of one visit, or of
+  a patient's visits over time.
+- **Offline.** No account, no server, no network connection. The app collects
+  no data.
 
-Once the electrodes are implanted, the patient comes back to see a neurologist or
-psychiatrist, who tries stimulation configurations and settles on one that works.
-That takes a visit or several, and the parameters go on being adapted over months
-or years.
+<p align="center">
+  <a href="https://dbs-annotator.readthedocs.io/en/latest/installation.html"><img alt="Download DBS Annotator" src=".github/download-button.svg" height="56"></a>
+</p>
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9PD9QFRXZLLL"><img alt="Get it from Microsoft" src="https://get.microsoft.com/images/en-us%20dark.svg" height="48"></a>
+  <a href="https://play.google.com/store/apps/details?id=ch.wysscenter.dbsannotator"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="72"></a>
+</p>
 
-DBS Annotator documents those visits: the stimulation parameters tried on each
-contact, the clinical and session scale ratings at each configuration, side
-effects, and free-text notes, written to **BIDS tab-separated files** that go
-straight into analysis. It also produces clinician-readable **PDF and Word
-reports** for the patient record.
+On Linux, use the
+[terminal install from GitHub](https://dbs-annotator.readthedocs.io/en/latest/installation.html#install-on-linux).
+macOS and iPadOS are coming.
 
-It runs **fully offline**. No account, no server, no telemetry. It is available
-for iPadOS, Android, Windows and macOS in each platform's app store, and for
-Linux as a one-line terminal install from GitHub, published by the Wyss Center
-for Bio and Neuroengineering.
+The [documentation](https://dbs-annotator.readthedocs.io/) covers the visit
+step by step, the reports, and the output format.
 
-## Why
+## What it is not
 
-Vendor programming devices record what the device needs, not what research
-needs, and they do not export data anyone can pool across patients or sites.
-The alternative in practice is paper notes, which do not survive analysis. So
-sessions get documented twice, inconsistently, and the relationship between
-what was delivered and what happened, which is the whole point of a programming
-session, is the part that gets lost.
+- It is not a medical device and does not carry a CE mark.
+- It does not connect to or program the stimulator. Settings are typed in
+  during the visit; on a computer or iPad they can also be filled in afterwards
+  from a Medtronic Percept session export.
+- It does not recommend settings. Where a report ranks configurations, it ranks
+  only the recorded ratings, against targets it prints.
 
-This tool records that relationship as it happens, in one format, with the
-timestamps intact.
+<!-- TODO (authors): a "Why" section, why the app exists and the gap it fills. -->
 
-## Repository layout
+## For developers
+
+### Repository layout
 
 ```
 lib/                 the Flutter application (Dart)
@@ -54,7 +62,7 @@ paper/               JOSS paper
 .github/             CI, issue templates, release runbook (RELEASING.md)
 ```
 
-## Getting started
+### Getting started
 
 Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install)
 **3.47 or later** (Dart 3.13+). From the repository root:
@@ -67,47 +75,46 @@ flutter run         # on this computer, an emulator, or a connected device
 ```
 
 Nothing needs generating first. The schema contract is committed, so a fresh
-clone builds and tests immediately.
+clone builds and tests immediately. Platform build notes are in
+[Building from source](https://dbs-annotator.readthedocs.io/en/latest/installation.html#building-from-source).
 
-## What it does
+### What the app does
 
-The app opens on **Annotate programming session**: annotate a programming visit,
-with stimulation parameters, contacts, clinical scales, symptom and side effect
-ratings and notes, into a BIDS folder. Its Session step also imports earlier
-sessions and exports a session report, a report across visits, a combined table
-or a BIDS folder. A side menu holds the settings.
+The app opens on **Annotate programming session**, which takes a visit through
+five steps: Session, Indication and devices, Initial assessment, Programming
+and Finish. The Session step also holds **Reports and exports**, which opens
+earlier visits and exports a session report, a report across visits, a
+combined table or a BIDS folder. A side menu holds the settings.
 
-## Output
+### Output
 
-Every session is saved in a BIDS folder: a `_beh.tsv` with one row per
-configuration and one `scale_<name>` column per scale, each run's initial
+Every visit is saved in a BIDS folder: a `_beh.tsv` with one row per
+configuration and one `scale_<name>` column per rating, each run's initial
 assessment in `scans.tsv`, the visit's target, leads and IPGs in
 `sessions.tsv`, and the DBS indication in `participants.tsv`, each with a JSON
 sidecar documenting every column. A synthetic example folder is in
 [`test/fixtures/bids`](test/fixtures/bids):
 
 ```python
+import pandas as pd
+
+path = (
+    "test/fixtures/bids/sub-01/ses-20260203/beh/sub-01_ses-20260203_task-programming_run-01_beh.tsv"
+)
 df = pd.read_csv(path, sep="\t", na_values=["n/a"])
 ```
 
-**Export → BIDS dataset** lays a set of sessions out as a validator-ready
-`sub-XX/ses-YYYYMMDD/beh/` tree.
+**BIDS folder (zip)**, on the Finish step and under Reports and exports, lays
+a set of visits out as a `sub-XX/ses-YYYYMMDD/beh/` tree.
 
 Reports come out as PDF and Word, both built from the same numbers so they
 cannot disagree. The full format reference is in the
-[documentation](https://dbs-annotator.readthedocs.io/).
+[documentation](https://dbs-annotator.readthedocs.io/en/latest/output_format.html).
 
-## Installing
+### Contributing and releases
 
-Open the [installation page](https://dbs-annotator.readthedocs.io/en/latest/installation.html)
-and click Download: it takes you to your platform's app store, or on Linux to a
-one-line install command. To build it yourself,
-see [Building from source](https://dbs-annotator.readthedocs.io/en/latest/installation.html#building-from-source).
-Maintainers publishing a release: see [.github/RELEASING.md](.github/RELEASING.md).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Maintainers publishing a release: see
+[.github/RELEASING.md](.github/RELEASING.md).
 
 ## Citing
 

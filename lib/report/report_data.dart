@@ -443,7 +443,7 @@ const kLeftOnTitle = 'Final settings';
 
 /// The final configuration's heading otherwise: the last block in the file,
 /// which a setting tried and rejected would occupy just the same.
-const kLastRecordedTitle = 'Last configuration tested';
+const kLastRecordedTitle = 'Last setting in the file';
 
 /// The Index column as printed, the rank's scope in the header.
 const kSessionIndexHeader = 'Index (rank in this session)';
@@ -482,8 +482,8 @@ const kDeviceLegend =
 
 /// Legend for the mark on starred blocks in the session-data table.
 const kStarredLegend =
-    '* Starred by the clinician during the visit as a particularly good '
-    'configuration. A clinical impression, not part of the ranking.';
+    '* Starred by the clinician during the visit. A clinical impression, not '
+    'part of the ranking.';
 
 /// Clinical-liability statement printed under the session-data table, shared
 /// so both formats carry it identically.

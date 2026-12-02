@@ -137,7 +137,6 @@ def main() -> int:
     _write(_lockup(1440, WHITE), ROOT / "assets/icon/wyss_lockup_white.png")
 
     print("docs")
-    _write(_lockup(720, BLACK), ROOT / "docs/_static/logo.png")
     for px in (16, 32, 48):
         _write(rounded.resize((px, px), Image.LANCZOS), ROOT / f"docs/_static/favicon-{px}.png")
     _write(rounded.resize((128, 128), Image.LANCZOS), ROOT / "docs/_static/app_icon.png")

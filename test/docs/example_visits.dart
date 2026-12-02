@@ -30,7 +30,7 @@ Map<String, String> exampleVisitTexts({
     'sub-01_ses-20260203_task-programming_run-01_beh.tsv': source,
     mismatchedPatients
         ? 'sub-04_ses-20260918_task-programming_run-01_beh.tsv'
-        : 'sub-01_ses-20260918_task-programming_run-02_beh.tsv': _followUp
+        : 'sub-01_ses-20260918_task-programming_run-01_beh.tsv': _followUp
         .entries
         .fold(source, (text, e) => text.replaceAll(e.key, e.value)),
   };

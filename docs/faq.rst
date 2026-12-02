@@ -30,8 +30,18 @@ General
    segments plus a whole-level ring.
 
 **Can I use it on a phone?**
-   Yes. On a narrow screen the two-column steps stack into one column, with more
-   scrolling.
+   Yes. It is designed for tablets and computers and works on phones, with the
+   steps in one column. See :ref:`narrow screens <narrow-screens>`.
+
+**Which platforms is it available on?**
+   Windows from the Microsoft Store and Android from Google Play; Linux with a
+   one-line terminal install from GitHub. macOS and iPadOS are coming. See
+   :doc:`installation`.
+
+**Can I fill the settings from a Percept export on Android?**
+   No. The export has to be copied into the visit's folder, and on Android that
+   folder is in the app's private storage, which no other app can write into.
+   It works on a computer and on an iPad. See :doc:`device_exports`.
 
 **Is it a medical device?**
    No, and it does not carry a CE mark. The app says so under every step and in
@@ -73,17 +83,20 @@ Reports
 -------
 
 **Why is nothing highlighted green in my report?**
-   Because no scale targets have been set, so nothing has been ranked. Set them
-   at export, or from the Programming step. This is the session report; the
-   longitudinal report ranks against default targets when none are set and
+   For a session report made from **Reports and exports**, because no scale
+   targets were set in its **Scale targets** dialog, so nothing was ranked; set
+   them at export. For a report made on Finish, because every rating is **Not
+   ranked**, or no configuration was rated on every ranked rating. The report
+   across visits ranks by the ratings settings when no targets are set, and
    prints the targets it used. See :ref:`scale-targets`.
 
-**Why does the report say "last recorded configuration" rather than "left on"?**
-   Because no configuration was confirmed as the final settings, the one the
-   patient goes home on. Mark it with **Final settings (patient goes home on
-   this)** on the Programming step, and confirm it in the question asked on the
-   way to Finish; an unmarked file shows only which configuration came last,
-   not that a clinician confirmed a choice. See
+**Why does the report say "Last setting in the file" rather than "Final settings"?**
+   Because no settings were confirmed as the final settings, the ones the
+   patient goes home on: the answer on Finish was **Not recorded**, or the file
+   has no configuration marked final. Mark the configuration with **Final
+   settings (patient goes home on this)** on the Programming step, and confirm it
+   in the **Final settings** section on Finish; an unmarked file shows only which
+   configuration came last, not that a clinician confirmed a choice. See
    :ref:`what-the-reports-do-not-say`.
 
 **Can I get the report as a Word file I can edit?**

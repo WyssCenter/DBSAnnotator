@@ -4,7 +4,14 @@ Key terms
 The words the rest of this documentation uses, in the order you meet them.
 
 **Visit (session)**
-   One programming appointment. The app saves one visit per file.
+   One programming appointment, named by its **Session ID**, which is the visit date unless you
+   type another label such as ``preop``. A visit holds one run, or several when a new session
+   was started with the same session ID.
+
+**Run**
+   One recording within a visit, numbered ``run-01``, ``run-02`` and so on. The app numbers runs
+   per patient, session ID, task and acquisition: a new session with the same four is saved as
+   the next run, so nothing is overwritten. Each run keeps its own initial assessment.
 
 **Storage folder (BIDS)**
    A BIDS folder the app saves visits into, chosen on the Session step and listed under
@@ -13,11 +20,12 @@ The words the rest of this documentation uses, in the order you meet them.
 
 **Picklists**
    The choices the app offers in lists: DBS indications, anatomical targets, leads and IPGs,
-   stimulation defaults, programs, clinical scales, and symptom and side effect ratings. They are
-   edited in the settings menu or beside each list, apply to every future session, and are never
-   saved in a session file. **Restore defaults** in a list's dialog, or **Restore default lists**
-   in the settings menu, puts them back to the ones that come with the app, which are listed in
-   :doc:`default_lists`.
+   stimulation defaults, programs, clinical scales, and symptom and side effect ratings, with
+   the range, steps and target of each rating. They are edited in the settings menu or beside
+   each list, apply to every future session, and are never saved in a session file.
+   **Restore defaults** in a list's dialog, or **Restore default lists** in the settings
+   menu, puts them back to the ones that come with the app, which are listed in
+   :doc:`default_lists`. See :doc:`screens/settings`.
 
 **Contacts**
    The electrodes on a lead, numbered by level from the tip (``E0``, ``E1``...). On a segmented
@@ -48,6 +56,10 @@ The words the rest of this documentation uses, in the order you meet them.
    arrived with and the clinical scale scores before anything was changed. It is not counted among
    the configurations tested.
 
+**Stimulation defaults**
+   A frequency, amplitude and pulse width per indication, shown as hints under the fields and
+   filled in only when you press **Use stimulation defaults**.
+
 **Clinical scales**
    Validated assessments typed once per visit in the initial assessment, such as Y-BOCS or MADRS.
    Some, such as the MDS-UPDRS, need a licence from their owner; the app does not bundle them.
@@ -61,10 +73,15 @@ The words the rest of this documentation uses, in the order you meet them.
    A rating moves in whole points, such as a 0 to 4 item, in half points, or takes any value on
    the slider. Each rating is set to one of these in its settings.
 
+**Star**
+   A mark the clinician puts on a configuration during the visit. It records a clinical
+   impression and plays no part in the ranking.
+
 **Final settings**
-   The configuration the patient goes home on. It is marked while programming and confirmed on the
-   way to Finish. Reports head it *Final settings*; when none
-   was confirmed, they show the last configuration saved and say so.
+   The settings the patient goes home on. They are marked while programming and confirmed on
+   Finish, where they can also be the settings the patient arrived on, or **Not recorded**.
+   Reports head them *Final settings*; when none were confirmed, they show the last setting in
+   the file and say so.
 
 **Contact notation**
    How reports write a configuration: ``2b(60%) 2c(40%)- / case+`` means contacts 2b and 2c are
@@ -72,8 +89,8 @@ The words the rest of this documentation uses, in the order you meet them.
 
 **Scale targets**
    What "better" means for each symptom and side effect rating: lower, higher, closest to a
-   value, or not ranked. Each rating comes with one in its settings; it can be changed there, or
-   for one session or report.
+   value, or not ranked. Each rating comes with one in its settings, as **Better when**; it can
+   be changed there, or for one session or report.
 
 **Aggregate index**
    A score from 0 to 1 per configuration, computed from the ratings against the targets, where 1
@@ -85,11 +102,16 @@ The words the rest of this documentation uses, in the order you meet them.
    data. The app names and lays out its files to it, so they can be pooled and validated with
    standard tools. See :doc:`output_format`.
 
+``sub-`` **and** ``ses-``
+   The two levels of a BIDS folder: ``sub-<label>/`` holds one patient, named after the Patient
+   ID, and ``ses-<label>/`` inside it holds one visit, named after the Session ID. The same
+   labels begin every file name, as in ``sub-01_ses-20260203_task-programming_run-01_beh.tsv``.
+
 **TSV and sidecar**
    Each visit is a tab-separated text file (``.tsv``) with a JSON file of the same name beside
    it, the *sidecar*, which describes every column.
 
-**Run**
-   The number that tells apart two visits of the same patient on the same day (``run-01``,
-   ``run-02``).
-
+**Derivatives**
+   The ``derivatives/`` folder of a BIDS folder holds files computed from the recordings rather
+   than recorded: the reports, and the combined table of every visit under
+   ``derivatives/dbs-annotator-aggregate/``.

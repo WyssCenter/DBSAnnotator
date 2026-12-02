@@ -46,8 +46,9 @@ manufacturer. Each lead also carries its contact layout, drawn in the contact di
 Stimulation defaults
 --------------------
 
-Filled in on both sides when the initial assessment starts, for an indication listed here. Every
-other indication starts with empty fields.
+For an indication listed here, shown as hints under the fields of Initial assessment and
+Programming, and filled in on both sides when you press **Use stimulation defaults**. The fields
+start empty either way.
 
 .. include:: _generated/defaults_stimulation.inc.rst
 

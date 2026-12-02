@@ -426,14 +426,16 @@ void main() {
       await _add(tester, working, 'first visit');
 
       await tester.tap(find.text('Finish'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirm'));
       await settleUntil(
         tester,
         working,
         () => find.text('For research').evaluate().isNotEmpty,
       );
       await tester.tap(find.text('BIDS folder (zip)').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not recorded'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
       await settleUntil(
         tester,
         working,

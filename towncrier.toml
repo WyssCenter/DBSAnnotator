@@ -9,7 +9,7 @@ filename = "CHANGELOG.md"
 template = "newsfragments/template.md.jinja"
 start_string = "## [Unreleased]\n"
 title_format = "## [{version}] - {project_date}"
-issue_format = "[#{issue}](https://github.com/neuromodulation/DBSAnnotator/pull/{issue})"
+issue_format = "[#{issue}](https://github.com/WyssCenter/DBSAnnotator/pull/{issue})"
 underlines = ["", "", ""]
 
 # The order of Keep a Changelog 1.1.0, Types of changes.
