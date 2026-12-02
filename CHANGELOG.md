@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
+### Added
+
+- The Google Play and Microsoft Store listing images, screenshots, feature graphic, poster art and logos, are generated from the app with the synthetic example visit. ([#207](https://github.com/WyssCenter/DBSAnnotator/pull/207))
+- The Session step lists the chosen patient's visits from the BIDS folder, previews a run or all visits with clinical scales and zoom, opens the preview over the whole window, and makes every report and export from one menu. ([#209](https://github.com/WyssCenter/DBSAnnotator/pull/209))
+- Stimulation settings can be filled in from the Medtronic Percept session export placed in the visit's `ieeg/` folder: saved configurations are matched to the device by time, settings nobody saved can be added, every change is shown for review first, and reports mark the values read from the device. Session files gain a `from_device` column listing those values. ([#210](https://github.com/WyssCenter/DBSAnnotator/pull/210))
+- Each symptom and side effect rating has a target in its settings, lower, higher, closest to a value or not ranked, which Programming and the reports rank by. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- The Session step offers New patient, and shows a card summing up the chosen patient's latest visit: devices, stimulation settings, highest scores and clinical scales against the visit before. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- The stimulation settings in Initial assessment and Programming can be folded away when they will come from the Percept export, and a side can be locked while the other is programmed. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- Each picklist dialog can restore the list the app comes with and opens the new Default lists page of the user guide, which shows every bundled list; Restore default lists in the settings menu resets them all at once. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- Each release is also built for iPhone, iPad and Mac, and distributed to invited testers through Apple's TestFlight. ([#217](https://github.com/WyssCenter/DBSAnnotator/pull/217))
+
+### Changed
+
+- The app is renamed DBS Annotator. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- Only configurations rated on every ranked rating are ranked, ratings that are not ranked no longer count, and reports say "highest score" and "Final settings". ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- Every rating starts as not assessed and is saved as `n/a` until its slider is moved. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- The bundled Mood and Energy ratings are best closest to 7; the Parkinson's ratings are finger tapping, rigidity and rest tremor amplitude per side, dyskinesia and paresthesia, 0 to 4 in whole points, with UPDRS among its clinical scales; Newronika AlphaDBS is added to the IPGs. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- The rating and clinical scale settings show one line per scale under the indication chosen, with steps, target and range checked on Save; dialog titles and buttons are the same everywhere, and a changed patient ID asks whether it is the same patient. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- DBS indications are written in full, such as Parkinson's disease, in the lists and in the `dbs_indication` column; a returning patient recorded with an abbreviation is filled in with the full name. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+- The stimulation defaults of the indication are shown as hints instead of being filled in, so nothing is recorded as the settings on arrival until it is typed or **Use stimulation defaults** is pressed; a field left empty is saved empty. ([#215](https://github.com/WyssCenter/DBSAnnotator/pull/215))
+- The settings the patient goes home on are confirmed on Finish, after any Percept fill: before the first report or export, at Close, and again when a fill changes them; only a configuration already marked as the final settings during programming is chosen in advance. The choice lists each configuration with its contacts and program, **Not recorded**, and **Same as on arrival**, which marks the configuration with those settings or adds one with no ratings. ([#215](https://github.com/WyssCenter/DBSAnnotator/pull/215))
+- Reports head settings nobody confirmed "Last setting in the file", and describe a star as a clinical impression, not part of the ranking. The macOS menu now reads DBS Annotator, and About credits the Wyss Center for Bio and Neuroengineering, Massachusetts General Hospital and Harvard Medical School evenly. ([#215](https://github.com/WyssCenter/DBSAnnotator/pull/215))
+- The user guide is arranged by task: Getting started, Using it, For your institution, and For researchers. ([#215](https://github.com/WyssCenter/DBSAnnotator/pull/215))
+- On a phone every step fits the screen: the not-a-medical-device notice stays visible, each rating sits above a full-width bar, Star and Final settings become icons, the configurations table scrolls sideways, and the stimulation defaults and Leads and IPGs dialogs stack their fields. ([#215](https://github.com/WyssCenter/DBSAnnotator/pull/215))
+
+### Removed
+
+- Open saved session is removed; to add to a visit, start a new session, which is saved as the next run. ([#209](https://github.com/WyssCenter/DBSAnnotator/pull/209))
+- The user guide keeps one video, a whole visit; the steps and dialogs are shown with screenshots and text. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+
+### Fixed
+
+- When a save could not reach the BIDS folder during a visit, later saves no longer write the app's working format into the visit's file; the next save files it again in BIDS form. ([#209](https://github.com/WyssCenter/DBSAnnotator/pull/209))
+- Saving the ratings settings no longer brings back a rating removed from the session, and the previous patient's indication, target, leads and IPG no longer stay on screen for the next patient. ([#212](https://github.com/WyssCenter/DBSAnnotator/pull/212))
+
 ## [0.7.0] - 2026-11-14
 
 ### Added
