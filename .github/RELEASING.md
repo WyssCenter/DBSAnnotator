@@ -101,38 +101,66 @@ and on tags CI exports `ANDROID_REQUIRE_RELEASE_SIGNING=true`, which makes
 variable is unset, so `flutter build apk --release` still gives you a runnable
 debug-signed APK for testing.
 
-## 3. iOS / TestFlight (research distribution)
+## 3. iOS and macOS / TestFlight
 
-iPadOS cannot be sideloaded from GitHub, so TestFlight is the channel.
+iPadOS cannot be sideloaded from GitHub, so the iPhone, iPad and Mac apps are
+distributed through TestFlight and then the App Store, never as GitHub assets.
 
 1. **Apple Developer Program**: enroll Wyss Center as an **organization**
    (needs a **D-U-N-S number**); apply for the **nonprofit fee waiver** ($0).
    This includes code-signing certificates + TestFlight + App Store.
-2. **App Store Connect API key**: create an API key (App Manager role);
-   download the `.p8` once. It gives three values for GitHub secrets:
-   `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
-   `APP_STORE_CONNECT_API_KEY` (the `.p8` contents).
-3. **fastlane**: add `ios/fastlane/Fastfile`:
+2. **Agreements**: the Account Holder accepts every pending agreement on
+   developer.apple.com and in App Store Connect. Apple refuses uploads while
+   one is waiting, and new versions appear from time to time, so check there
+   first when a tag's upload is refused.
+3. **App Store Connect team key with Admin access**: the Account Holder creates
+   it under *App Store Connect > Users and Access > Integrations > App Store
+   Connect API > Team Keys*. Xcode signs on the CI runner with Apple's
+   cloud-managed distribution certificate, and only an Admin key may use it: an
+   App Manager or Developer key fails with "Cloud signing permission error".
+   The `.p8` file downloads once and Apple cannot issue it again, so keep it in
+   the team's password manager. The key gives the three secrets of the
+   `release` environment (see the Admin section below):
+   `APP_STORE_CONNECT_KEY_ID` (the key's ID), `APP_STORE_CONNECT_ISSUER_ID`
+   (shown above the list of team keys) and `APP_STORE_CONNECT_API_KEY` (the
+   contents of the `.p8`).
 
-   ```ruby
-   default_platform(:ios)
-   platform :ios do
-     lane :beta do
-       api_key = app_store_connect_api_key(
-         key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
-         issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
-         key_content: ENV["APP_STORE_CONNECT_API_KEY"],
-       )
-       build_app(scheme: "Runner", export_method: "app-store")
-       upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
-     end
-   end
-   ```
+That is the whole setup. There are no certificates, provisioning profiles or
+registered devices to create or renew, and no fastlane.
 
-   Then replace the placeholder step in the iOS CI job with
-   `run: cd ios && fastlane beta` (guarded by `env.HAS_APP_STORE_KEY == 'true'`,
-   already in place). Signing certs/profiles: use `fastlane match` or Xcode
-   automatic signing with the API key.
+The `ios` and `macos` jobs archive the app on every run, ad hoc signed, with no
+secrets and no contact with Apple. Ad hoc signing keeps the app's entitlements,
+so the `macos` job then checks that the archived app has
+`com.apple.security.app-sandbox` and fails if it does not: the Mac App Store
+requires the sandbox, and Save As depends on the entitlements in
+`macos/Runner/Release.entitlements`. A lost sandbox therefore shows on the pull
+request, not first on a tag. On a `v*` tag with the key configured, each job
+runs `xcodebuild -exportArchive` with `.github/ExportOptions.plist`, which signs
+the archive with the cloud-managed certificate and uploads it to App Store
+Connect, and the run summary names the version and build number uploaded.
+Without the key, both jobs warn in the run summary that nothing was shipped and
+stay green.
+
+`CFBundleShortVersionString` allows no pre-release stage, so CI passes only
+`X.Y.Z` as `--build-name` on both platforms: `0.8.0-rc.1` uploads as `0.8.0`.
+Left to itself, Flutter would turn it into `0.8.0.1`, which App Store Connect
+rejects and which sorts after the final `0.8.0`. The build number is the
+pubspec's `+N`, unchanged: `manageAppVersionAndBuildNumber` is false in
+`ExportOptions.plist`, and App Store Connect refuses a build whose number is not
+higher than the last one uploaded for that version. A job that has already
+uploaded therefore fails when it runs again. If one of the two jobs fails after
+the other has uploaded, use *Re-run failed jobs*, never *Re-run all jobs*.
+
+To rotate the key, the Account Holder creates a new team key with Admin access.
+Replace the two secrets that change; the Issuer ID belongs to the team and stays:
+
+```bash
+gh secret set APP_STORE_CONNECT_KEY_ID --env release
+gh secret set APP_STORE_CONNECT_API_KEY --env release < AuthKey_<KEYID>.p8
+```
+
+Then revoke the old key in App Store Connect and replace the `.p8` in the
+password manager.
 
 ## 4. Windows / Microsoft Store (MSIX)
 
@@ -327,8 +355,8 @@ release:
 - The version, stage included, reaches the reports, the BIDS metadata and the
   Android `versionName`. The `+N` build number still rises with every
   pre-release, as Google Play requires.
-- iOS gets only `X.Y.Z`, because `CFBundleShortVersionString` allows no stage;
-  CI passes it as `--build-name`.
+- iOS and macOS get only `X.Y.Z`, because `CFBundleShortVersionString` allows
+  no stage; CI passes it as `--build-name` (section 3).
 - The MSIX is `X.Y.Z.0`, the same as the final release, because MSIX has no
   room for a stage. Do not submit a pre-release MSIX to the Store, or the final
   release cannot reuse its version.
@@ -361,17 +389,17 @@ What is and is not in a release:
 | Linux | `.tar.gz` of the bundle (`tar`, because artifact uploads drop the executable bit) |
 | Windows | portable `.zip`, plus an `.msix` **only** when `MSIX_IDENTITY_NAME` or `WINDOWS_CERT_BASE64` is configured (otherwise the step is skipped, the job stays green, and the run summary says why) |
 | Android | signed `.apk` and `.aab` |
-| macOS, iOS | **nothing**: both are compile gates. An unsigned `.app` is Gatekeeper-quarantined with no documented way to open it, and iPadOS is TestFlight-only. |
+| macOS, iOS | **nothing**: both go to TestFlight on tags when the App Store Connect key is configured (section 3) |
 
-TestFlight upload still requires the Apple secrets and `ios/fastlane/Fastfile`
-(section 3); if either is missing, the iOS job compiles, warns in the run
-summary that nothing was shipped, and stays green.
+TestFlight upload requires the App Store Connect secrets; without them the ios
+and macos jobs archive the app, warn in the run summary that nothing was
+shipped, and stay green.
 Link the TestFlight invite from the Release notes once it exists.
 
 ## Admin: put the signing secrets behind an environment
 
 Needs repository admin; maintain access is not enough. The jobs in `ci.yml` that read
-signing or store secrets (windows, android, ios, release) already declare an
+signing or store secrets (windows, macos, android, ios, release) already declare an
 environment: `release` on `v*` tags and `build` everywhere else. Until the secrets are
 moved, behaviour is unchanged: they stay readable as repository secrets.
 
@@ -384,8 +412,8 @@ moved, behaviour is unchanged: they stay readable as repository secrets.
 4. Optional: tick Required reviewers and add the people who must approve each release.
    GitHub approves deployments per environment for a run, and the jobs waiting at
    the same time are approved together. A tag run asks twice: once for the windows,
-   android and ios build jobs, and once, after they finish, for the release job,
-   which needs all three.
+   macos, android and ios build jobs, and once, after they finish, for the release
+   job, which needs all four.
 5. Under Environment secrets add each of these with its current value:
    `WINDOWS_CERT_BASE64`, `WINDOWS_CERT_PASSWORD`, `ANDROID_KEYSTORE_BASE64`,
    `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`,
