@@ -274,20 +274,65 @@ jobs:
           retention-days: 14
 
   macos:
-    name: macOS
+    name: macOS (TestFlight)
     needs: [checks, test]
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'build' }}
+    env:
+      HAS_APP_STORE_KEY: ${{ secrets.APP_STORE_CONNECT_KEY_ID != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
-          cache: true
+          cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
       - run: flutter config --enable-macos-desktop
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter build macos --release
+
+      - name: Archive macOS
+        run: |
+          flutter pub get --enforce-lockfile
+          v=$(sed -n 's/^version:[[:space:]]*\([0-9][^+ #]*\).*/\1/p' pubspec.yaml | head -1)
+          [ -n "$v" ] || { echo "::error::pubspec.yaml declares no parseable version:"; exit 1; }
+          flutter build macos --config-only --release --build-name "${v%%-*}"
+          xcodebuild archive -workspace macos/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination generic/platform=macOS \
+            -archivePath build/Runner.xcarchive \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=ZR6D355TVA
+
+      - name: Check the sandbox entitlement
+        run: |
+          codesign -d --entitlements - build/Runner.xcarchive/Products/Applications/*.app 2>&1 | tee "$RUNNER_TEMP/entitlements.txt"
+          if ! grep -q com.apple.security.app-sandbox "$RUNNER_TEMP/entitlements.txt"; then
+            echo "::error::The archived app lacks the com.apple.security.app-sandbox entitlement, which the Mac App Store requires. See macos/Runner/Release.entitlements."
+            exit 1
+          fi
+
+      - name: Upload to TestFlight
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY == 'true' }}
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          info=build/Runner.xcarchive/Info.plist
+          v=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$info")
+          n=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$info")
+          printf '%s' "$APP_STORE_CONNECT_API_KEY" > "$RUNNER_TEMP/key.p8"
+          xcodebuild -exportArchive -archivePath build/Runner.xcarchive \
+            -exportOptionsPlist .github/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          echo "macOS: $v ($n) uploaded to TestFlight." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Note that macOS was not shipped
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY != 'true' }}
+        run: |
+          echo "::warning::macOS was compiled but not uploaded: the App Store Connect secrets are not configured."
+          echo "macOS: compiled, not uploaded (no App Store Connect secrets)." >> "$GITHUB_STEP_SUMMARY"
 
   android:
     name: Android (APK + AAB)
@@ -406,29 +451,35 @@ jobs:
           channel: stable
           cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Build iOS (no codesign)
+      - name: Archive iOS
         run: |
           flutter pub get --enforce-lockfile
           v=$(sed -n 's/^version:[[:space:]]*\([0-9][^+ #]*\).*/\1/p' pubspec.yaml | head -1)
           [ -n "$v" ] || { echo "::error::pubspec.yaml declares no parseable version:"; exit 1; }
-          # Flutter would turn 0.6.0-beta.1 into 0.6.0.1, which App Store
-          # Connect rejects and which sorts after the final 0.6.0.
-          flutter build ios --release --no-codesign --build-name "${v%%-*}"
+          flutter build ios --config-only --release --no-codesign --build-name "${v%%-*}"
+          xcodebuild archive -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination generic/platform=iOS \
+            -archivePath build/Runner.xcarchive \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=ZR6D355TVA
 
-      - name: Upload to TestFlight (fastlane)
+      - name: Upload to TestFlight
         if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY == 'true' }}
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
         run: |
-          if [ -f ios/fastlane/Fastfile ]; then
-            cd ios && fastlane beta
-          else
-            echo "Apple secrets are set but ios/fastlane/Fastfile is missing."
-            echo "See .github/RELEASING.md section 3 to add it."
-            exit 1
-          fi
+          info=build/Runner.xcarchive/Info.plist
+          v=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$info")
+          n=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$info")
+          printf '%s' "$APP_STORE_CONNECT_API_KEY" > "$RUNNER_TEMP/key.p8"
+          xcodebuild -exportArchive -archivePath build/Runner.xcarchive \
+            -exportOptionsPlist .github/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          echo "iOS: $v ($n) uploaded to TestFlight." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Note that iOS was not shipped
         if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY != 'true' }}
