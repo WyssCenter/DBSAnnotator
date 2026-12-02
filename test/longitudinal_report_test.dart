@@ -180,7 +180,10 @@ void main() {
     // The latest visit's programme is the page-1 summary's, not repeated.
     expect(data.visitTable[1][2], kSeeSummary);
     final summary = latestVisitSummary(data)!;
-    expect(summary.heading, contains('2026-06-15'));
+    expect(
+      summary.heading,
+      'Latest visit, 2026-06-15: Last setting in the file',
+    );
     expect(summary.lines.join('\n'), contains('3.5 mA'));
     expect(summary.lines, contains('Group: B'));
     // Left and Right on their own lines of one cell, read down not across.
