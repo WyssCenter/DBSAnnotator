@@ -363,8 +363,9 @@ What is and is not in a release:
 | Android | signed `.apk` and `.aab` |
 | macOS, iOS | **nothing**: both are compile gates. An unsigned `.app` is Gatekeeper-quarantined with no documented way to open it, and iPadOS is TestFlight-only. |
 
-TestFlight upload still requires the Apple secrets; without them the iOS job
-compiles, warns in the run summary that nothing was shipped, and stays green.
+TestFlight upload still requires the Apple secrets and `ios/fastlane/Fastfile`
+(section 3); if either is missing, the iOS job compiles, warns in the run
+summary that nothing was shipped, and stays green.
 Link the TestFlight invite from the Release notes once it exists.
 
 ## Admin: put the signing secrets behind an environment

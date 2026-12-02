@@ -425,9 +425,8 @@ jobs:
           if [ -f ios/fastlane/Fastfile ]; then
             cd ios && fastlane beta
           else
-            echo "Apple secrets are set but ios/fastlane/Fastfile is missing."
-            echo "See .github/RELEASING.md section 3 to add it."
-            exit 1
+            echo "::warning::iOS was compiled but not uploaded: ios/fastlane/Fastfile is missing, see .github/RELEASING.md section 3. iPadOS is not part of this release."
+            echo "iOS: compiled, not uploaded (no ios/fastlane/Fastfile)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Note that iOS was not shipped
