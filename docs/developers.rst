@@ -45,7 +45,7 @@ macOS
   ``sudo xcodebuild -runFirstLaunch`` and CocoaPods (``brew install cocoapods``).
 * **Run**: ``flutter run -d macos``
 * **Release build**: ``flutter build macos --release``. The app is
-  ``build/macos/Build/Products/Release/dbs_annotator.app``. An unsigned build is
+  ``build/macos/Build/Products/Release/DBS Annotator.app``. An unsigned build is
   blocked on double-click; right-click it and choose *Open* to allow it once.
 
 Linux

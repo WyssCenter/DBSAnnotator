@@ -31,8 +31,11 @@ Partner Center Store logos; upload them by hand.
 
 The store screenshots come from the docs screenshot generator, with the same
 synthetic visit: 1080x1920 for Play phones, and 2560x1440 for Play tablets and
-the Microsoft Store. The same run renders the 1024x500 Play feature graphic and
-the 1440x2160 poster art of the Partner Center Store logos.
+the Microsoft Store. For the App Store, `iphone_*` are 1320x2868, the 6.9-inch
+iPhone size; `ipad_*` are landscape 2752x2064, the 13-inch iPad size; and
+`mac_*` are 2880x1800 for the Mac. App Store Connect scales the iPhone and iPad
+sets down for smaller displays. The same run renders the 1024x500 Play feature
+graphic and the 1440x2160 poster art of the Partner Center Store logos.
 None has an alpha channel, which Play rejects, and none is committed:
 
 ```powershell

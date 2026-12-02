@@ -80,11 +80,15 @@ final String? _outDir = Platform.environment['DOCS_SCREENSHOT_DIR'];
 
 final String? _storeDir = Platform.environment['STORE_SCREENSHOT_DIR'];
 
-/// Play shows no caption under a screenshot, so its sets carry one in a band.
+/// Play and the App Store show no caption under a screenshot, so their sets
+/// carry one in a band.
 const _storeDevices = <(String, Size, double, bool)>[
   ('phone', Size(405, 720), 8 / 3, true),
   ('tablet', Size(1280, 720), 2, true),
   ('desktop', Size(1440, 810), 16 / 9, false),
+  ('iphone', Size(440, 956), 3, true),
+  ('ipad', Size(1376, 1032), 2, true),
+  ('mac', Size(1440, 900), 2, true),
 ];
 
 const double _bandHeight = 88;
@@ -896,7 +900,7 @@ void main() {
         await shoot(
           '5_visits',
           'Every visit of a patient in one place',
-          device == 'phone' ? find.textContaining('2 visits') : null,
+          size.width < 600 ? find.textContaining('2 visits') : null,
         );
         await _next(tester);
         await _next(tester);
