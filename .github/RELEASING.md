@@ -116,20 +116,31 @@ distributed through TestFlight and then the App Store, never as GitHub assets.
    developer.apple.com and in App Store Connect. Apple refuses uploads while
    one is waiting, and new versions appear from time to time, so check there
    first when a tag's upload is refused.
-3. **App Store Connect team key with Admin access**: the Account Holder creates
-   it under *App Store Connect > Users and Access > Integrations > App Store
-   Connect API > Team Keys*. Xcode signs on the CI runner with Apple's
-   cloud-managed distribution certificate, and only an Admin key may use it: an
-   App Manager or Developer key fails with "Cloud signing permission error".
-   The `.p8` file downloads once and Apple cannot issue it again, so keep it in
-   the team's password manager. The key gives the three secrets of the
-   `release` environment (see the Admin section below):
-   `APP_STORE_CONNECT_KEY_ID` (the key's ID), `APP_STORE_CONNECT_ISSUER_ID`
-   (shown above the list of team keys) and `APP_STORE_CONNECT_API_KEY` (the
-   contents of the `.p8`).
+3. **App Store Connect team key**: the Account Holder creates it under *App
+   Store Connect > Users and Access > Integrations > App Store Connect API >
+   Team Keys*. The key has the Developer role and only uploads; it does not
+   sign. Do not revoke it: every upload depends on it. The `.p8` file
+   downloads once and Apple cannot issue it again, so keep it in the team's
+   password manager. The key gives three secrets of the `release` environment
+   (see the Admin section below): `APP_STORE_CONNECT_KEY_ID` (the key's ID),
+   `APP_STORE_CONNECT_ISSUER_ID` (shown above the list of team keys) and
+   `APP_STORE_CONNECT_API_KEY` (the contents of the `.p8`).
+4. **Signing certificates and profiles**: the IT team keeps an Apple
+   Distribution certificate, which signs both apps, a Mac Installer
+   Distribution certificate, which signs the macOS installer package, and two
+   App Store provisioning profiles for `ch.wysscenter.dbsAnnotator`, named
+   "DBS Annotator iOS App Store" and "DBS Annotator macOS App Store". They are
+   six more secrets of the `release` environment: `APPLE_DIST_P12_BASE64` and
+   `APPLE_INSTALLER_P12_BASE64` (the two certificates as base64 `.p12`
+   files), `APPLE_P12_PASSWORD` (the password of both `.p12` files),
+   `APPLE_IOS_PROFILE_BASE64` (the iOS `.mobileprovision`, base64),
+   `APPLE_MACOS_PROFILE_BASE64` (the macOS `.provisionprofile`, base64) and
+   `APPLE_KEYCHAIN_PASSWORD` (any password, for a temporary keychain on the
+   runner).
 
-That is the whole setup. There are no certificates, provisioning profiles or
-registered devices to create or renew, and no fastlane.
+That is the whole setup. There are no registered devices and no fastlane, but
+the certificates and profiles expire on 3 December 2027 and have to be renewed
+(below).
 
 The `ios` and `macos` jobs archive the app on every run, ad hoc signed, with no
 secrets and no contact with Apple. Ad hoc signing keeps the app's entitlements,
@@ -138,32 +149,48 @@ so the `macos` job then checks that the archived app has
 requires the sandbox, and Save As depends on the entitlements in
 `macos/Runner/Release.entitlements`. A lost sandbox therefore shows on the pull
 request, not first on a tag. On a `v*` tag with the key configured, each job
-runs `xcodebuild -exportArchive` with `.github/ExportOptions.plist`, which signs
-the archive with the cloud-managed certificate and uploads it to App Store
-Connect, and the run summary names the version and build number uploaded.
-Without the key, both jobs warn in the run summary that nothing was shipped and
-stay green.
+installs the certificates and its platform's profile in a temporary keychain,
+then runs `xcodebuild -exportArchive` with `.github/ExportOptions-ios.plist` or
+`.github/ExportOptions-macos.plist`. Both sign manually, naming the certificate
+and the profile, and the export uploads the result to App Store Connect with
+the key. The run summary names the version and build number uploaded, and a
+last step deletes the keychain, even when the upload fails. Without the key,
+both jobs warn in the run summary that nothing was shipped and stay green.
 
 `CFBundleShortVersionString` allows no pre-release stage, so CI passes only
 `X.Y.Z` as `--build-name` on both platforms: `0.8.0-rc.1` uploads as `0.8.0`.
 Left to itself, Flutter would turn it into `0.8.0.1`, which App Store Connect
 rejects and which sorts after the final `0.8.0`. The build number is the
-pubspec's `+N`, unchanged: `manageAppVersionAndBuildNumber` is false in
-`ExportOptions.plist`, and App Store Connect refuses a build whose number is not
+pubspec's `+N`, unchanged: `manageAppVersionAndBuildNumber` is false in both
+ExportOptions files, and App Store Connect refuses a build whose number is not
 higher than the last one uploaded for that version. A job that has already
 uploaded therefore fails when it runs again. If one of the two jobs fails after
 the other has uploaded, use *Re-run failed jobs*, never *Re-run all jobs*.
 
-To rotate the key, the Account Holder creates a new team key with Admin access.
-Replace the two secrets that change; the Issuer ID belongs to the team and stays:
+The IT team renews the certificates and profiles before 3 December 2027. A
+profile accepts only the certificate it was made with, so whenever the Apple
+Distribution certificate is renewed, both profiles are regenerated with it.
+Then, on a Mac, replace the secret of each file that changed, and
+`APPLE_P12_PASSWORD` too if the new `.p12` files have a different password:
 
 ```bash
-gh secret set APP_STORE_CONNECT_KEY_ID --env release
-gh secret set APP_STORE_CONNECT_API_KEY --env release < AuthKey_<KEYID>.p8
+base64 -i distribution.p12 | gh secret set APPLE_DIST_P12_BASE64 --env release
+base64 -i installer.p12 | gh secret set APPLE_INSTALLER_P12_BASE64 --env release
+base64 -i ios.mobileprovision | gh secret set APPLE_IOS_PROFILE_BASE64 --env release
+base64 -i macos.provisionprofile | gh secret set APPLE_MACOS_PROFILE_BASE64 --env release
+gh secret set APPLE_P12_PASSWORD --env release
 ```
 
-Then revoke the old key in App Store Connect and replace the `.p8` in the
-password manager.
+When a tag's ios or macos job fails, the step tells you where to look:
+
+- *Install the signing identity*: an `APPLE_*` secret is missing or wrong,
+  such as a `.p12` that does not match `APPLE_P12_PASSWORD`, or a profile that
+  is not valid base64.
+- *Upload to TestFlight*, with a signing error during the export: a
+  certificate or profile has expired, or a profile was not regenerated with the
+  current certificate. Renew as above.
+- *Upload to TestFlight*, refused after signing: a pending agreement (step 2)
+  or a build number already uploaded (above).
 
 ## 4. Windows / Microsoft Store (MSIX)
 
@@ -392,7 +419,7 @@ What is and is not in a release:
 | Linux | `.tar.gz` of the bundle (`tar`, because artifact uploads drop the executable bit) |
 | Windows | portable `.zip`, plus an `.msix` **only** when `MSIX_IDENTITY_NAME` or `WINDOWS_CERT_BASE64` is configured (otherwise the step is skipped, the job stays green, and the run summary says why) |
 | Android | signed `.apk` and `.aab` |
-| macOS, iOS | **nothing**: both go to TestFlight on tags when the App Store Connect key is configured (section 3) |
+| macOS, iOS | **nothing**: both go to TestFlight on tags when the App Store Connect key and the `APPLE_*` signing secrets are configured (section 3) |
 
 TestFlight upload requires the App Store Connect secrets; without them the ios
 and macos jobs archive the app, warn in the run summary that nothing was
