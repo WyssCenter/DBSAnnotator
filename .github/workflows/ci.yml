@@ -310,6 +310,31 @@ jobs:
             exit 1
           fi
 
+      - name: Install the signing identity
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY == 'true' }}
+        env:
+          APPLE_DIST_P12_BASE64: ${{ secrets.APPLE_DIST_P12_BASE64 }}
+          APPLE_INSTALLER_P12_BASE64: ${{ secrets.APPLE_INSTALLER_P12_BASE64 }}
+          APPLE_P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          APPLE_MACOS_PROFILE_BASE64: ${{ secrets.APPLE_MACOS_PROFILE_BASE64 }}
+          APPLE_KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          security create-keychain -p "$APPLE_KEYCHAIN_PASSWORD" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$APPLE_KEYCHAIN_PASSWORD" "$keychain"
+          printf '%s' "$APPLE_DIST_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          printf '%s' "$APPLE_INSTALLER_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/installer.p12"
+          security import "$RUNNER_TEMP/dist.p12" -P "$APPLE_P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security import "$RUNNER_TEMP/installer.p12" -P "$APPLE_P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$APPLE_KEYCHAIN_PASSWORD" "$keychain"
+          security list-keychain -d user -s "$keychain"
+          printf '%s' "$APPLE_MACOS_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.provisionprofile"
+          uuid=$(security cms -D -i "$RUNNER_TEMP/profile.provisionprofile" | plutil -extract UUID raw -o - -)
+          profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$profiles"
+          cp "$RUNNER_TEMP/profile.provisionprofile" "$profiles/$uuid.provisionprofile"
+
       - name: Upload to TestFlight
         if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY == 'true' }}
         env:
@@ -322,8 +347,8 @@ jobs:
           n=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$info")
           printf '%s' "$APP_STORE_CONNECT_API_KEY" > "$RUNNER_TEMP/key.p8"
           xcodebuild -exportArchive -archivePath build/Runner.xcarchive \
-            -exportOptionsPlist .github/ExportOptions.plist -exportPath build/export \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -exportOptionsPlist .github/ExportOptions-macos.plist -exportPath build/export \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
             -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
           echo "macOS: $v ($n) uploaded to TestFlight." >> "$GITHUB_STEP_SUMMARY"
@@ -333,6 +358,10 @@ jobs:
         run: |
           echo "::warning::macOS was compiled but not uploaded: the App Store Connect secrets are not configured."
           echo "macOS: compiled, not uploaded (no App Store Connect secrets)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the signing keychain
+        if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY == 'true' }}
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
 
   android:
     name: Android (APK + AAB)
@@ -463,6 +492,28 @@ jobs:
             CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
             CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=ZR6D355TVA
 
+      - name: Install the signing identity
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY == 'true' }}
+        env:
+          APPLE_DIST_P12_BASE64: ${{ secrets.APPLE_DIST_P12_BASE64 }}
+          APPLE_P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          APPLE_IOS_PROFILE_BASE64: ${{ secrets.APPLE_IOS_PROFILE_BASE64 }}
+          APPLE_KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          security create-keychain -p "$APPLE_KEYCHAIN_PASSWORD" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$APPLE_KEYCHAIN_PASSWORD" "$keychain"
+          printf '%s' "$APPLE_DIST_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -P "$APPLE_P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$APPLE_KEYCHAIN_PASSWORD" "$keychain"
+          security list-keychain -d user -s "$keychain"
+          printf '%s' "$APPLE_IOS_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          uuid=$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" | plutil -extract UUID raw -o - -)
+          profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$profiles"
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$profiles/$uuid.mobileprovision"
+
       - name: Upload to TestFlight
         if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY == 'true' }}
         env:
@@ -475,8 +526,8 @@ jobs:
           n=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$info")
           printf '%s' "$APP_STORE_CONNECT_API_KEY" > "$RUNNER_TEMP/key.p8"
           xcodebuild -exportArchive -archivePath build/Runner.xcarchive \
-            -exportOptionsPlist .github/ExportOptions.plist -exportPath build/export \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -exportOptionsPlist .github/ExportOptions-ios.plist -exportPath build/export \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
             -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
           echo "iOS: $v ($n) uploaded to TestFlight." >> "$GITHUB_STEP_SUMMARY"
@@ -486,6 +537,10 @@ jobs:
         run: |
           echo "::warning::iOS was compiled but not uploaded: the App Store Connect secrets are not configured. iPadOS is not part of this release."
           echo "iOS: compiled, not uploaded (no App Store Connect secrets)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the signing keychain
+        if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && env.HAS_APP_STORE_KEY == 'true' }}
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
 
   release:
     name: Draft the release
