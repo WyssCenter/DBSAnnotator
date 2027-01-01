@@ -53,14 +53,14 @@ dependencies:
   # (every chart, on screen and in both report formats, is drawn by
   # ui/scales_chart_painter.dart + ui/chart_primitives.dart, so screen and print
   # cannot disagree).
-  pdf: ^3.11.1
+  pdf: ^3.14.0
   # Desktop window sizing + title (Linux/Windows/macOS). No-op on mobile.
-  window_manager: ^0.5.2
+  window_manager: ^0.7.2
   # Word (.docx) export = zipping OOXML parts (already transitive via pdf).
   archive: ^4.3.0
   # Primary-display work area, to clamp the window to the screen (transitive via
   # window_manager; pinned direct so main.dart can import it).
-  screen_retriever: ^0.2.0
+  screen_retriever: ^0.4.2
 
 dev_dependencies:
   flutter_test:
